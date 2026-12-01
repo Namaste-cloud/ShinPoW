@@ -2,11 +2,11 @@
   "jihoon": {
     "basicLevel": 3,
     "advLevel": 4,
-    "focusNote": ""
+    "focusNote": "기본 문제는 중학교 1학년 표준/응용~중2 기초 교과 단원(소인수분해, 정수와 유리수, 문자와 식, 일차방정식, 좌표평면과 그래프, 일차함수, 연립방정식, 도형의 합동·닮음·입체도형) 중심으로 난이도 3 수준으로 출제"
   },
   "leehyun": {
-    "basicLevel": 3,
-    "advLevel": 4,
+    "basicLevel": 3.5,
+    "advLevel": 4.5,
     "focusNote": ""
   }
 }
