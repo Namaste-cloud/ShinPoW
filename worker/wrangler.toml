@@ -4,9 +4,9 @@ compatibility_date = "2025-11-01"
 
 [vars]
 CONTRACT_ADDRESS = "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4"
-BASE_NETWORK = "base-sepolia"
-BASE_CHAIN_ID = "84532"
-BASE_RPC_URL = "https://base-sepolia-rpc.publicnode.com"
+BASE_NETWORK = "base-mainnet"
+BASE_CHAIN_ID = "8453"
+BASE_RPC_URL = "https://mainnet.base.org"
 
 [[kv_namespaces]]
 binding = "SHINPOW_KV"

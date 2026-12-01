@@ -87,8 +87,13 @@ SHINPOW|v{version}|{chainId}|{index}|{prevHash}|{timestamp}|{module}|{tier}|{rew
 4. 공식 제네시스 해시(`Block #0`)를 이 문서 하단에 영구 기록합니다.
 
 ### Official Genesis Record (2026-11-21)
-- **Status**: `OFFICIAL` (`2026-11-21T00:00:00+09:00` 공식 가동)
-- **Base Sepolia Anchor Contract**: `0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4`
+- **Status**: `OFFICIAL` (`2026-11-21T00:00:00+09:00` 공식 가동 · **Base Mainnet 영구 전환 완료 2026-12-01**)
+- **Base Mainnet Anchor Contract**: [`0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4`](https://basescan.org/address/0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4)
+- **Contract Owner**: `0x4A491497c6887756c63517399Ca925d004f24BE9`
+- **Auto-Anchor Relayer**: `0x6566EF8DA04Ff7c4bd9060Da0F7a9D4aDa810526`
 - **Jihoon Official Genesis Hash (`shinpow:jihoon`)**: `b75ae26e41f63fadecac4d35b161afbf0471bcf512f43424c2ea7d4e235e24f7`
 - **Leehyun Official Genesis Hash (`shinpow:leehyun`)**: `64d915cee216469cef355c6070ba72f16d464d1bb0ef0581cf99aba5f54194a5`
+- **2026-11 Batch Anchors (Base Mainnet)**:
+  - Jihoon (`#0..#14`): [`0x22dd24e9...df3e5e`](https://basescan.org/tx/0x22dd24e91a637dca15b48e16b26a0aee8cc8ea999773f015b98281d4a7df3e5e)
+  - Leehyun (`#0..#13`): [`0x9850c3df...8a6ec5`](https://basescan.org/tx/0x9850c3df1cc3697650946a9a47363449c0bdb48f6208a55ca27853faaf8a6ec5)
 

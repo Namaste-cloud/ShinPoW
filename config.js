@@ -111,7 +111,7 @@ export const APP_CONFIG = {
       ]
     },
     enabled: true,
-    network: 'base-sepolia',
+    network: 'base-mainnet',
     contractAddress: '0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4',
     networks: {
       'base-sepolia': {

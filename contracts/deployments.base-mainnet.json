@@ -1,0 +1,25 @@
+{
+  "network": "base-mainnet",
+  "chainId": 8453,
+  "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+  "deployTx": "0x436e74294fce733a4940efe880c34abc427c526745cfc523a3663d2d66253d1d",
+  "owner": "0x4A491497c6887756c63517399Ca925d004f24BE9",
+  "relayer": "0x6566EF8DA04Ff7c4bd9060Da0F7a9D4aDa810526",
+  "transferOwnershipTx": "0xbfd0de9b301fb0fa5fd07af164236261a8aa062f6392c227ba11f570f5b75423",
+  "november2026Batches": {
+    "jihoon": {
+      "txHash": "0x22dd24e91a637dca15b48e16b26a0aee8cc8ea999773f015b98281d4a7df3e5e",
+      "fromIndex": 0,
+      "toIndex": 14,
+      "merkleRoot": "43c3f974e52bf5fe3f158e5dcaae55806282fb719f9bed00501baca6efaaf166"
+    },
+    "leehyun": {
+      "txHash": "0x9850c3df1cc3697650946a9a47363449c0bdb48f6208a55ca27853faaf8a6ec5",
+      "fromIndex": 0,
+      "toIndex": 13,
+      "merkleRoot": "b5d555aaefee14117f3ff8fbef919e45c5dc38f8dfac75b4ca02892368ee8738"
+    }
+  },
+  "remainingBalanceEth": "0.001995564943051727",
+  "deployedAt": "2026-12-01T04:56:30.171Z"
+}
