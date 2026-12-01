@@ -1,0 +1,1252 @@
+{
+  "format": "shinpow-monthly-snapshot-v1",
+  "month": "2026-11",
+  "protocolVersion": 1,
+  "archivedAt": "2026-12-01T04:44:02.023Z",
+  "sourceNetwork": "base-sepolia",
+  "verified": {
+    "jihoon": {
+      "count": 15,
+      "height": 14,
+      "tipHash": "00c2a490293a1d42ce3bef8887518241ca9af79fb22f5fe1658415915a38eadf",
+      "merkleRoot": "43c3f974e52bf5fe3f158e5dcaae55806282fb719f9bed00501baca6efaaf166"
+    },
+    "leehyun": {
+      "count": 14,
+      "height": 13,
+      "tipHash": "00760c954804d2f8ccca7fc49ebce70a5ae261822535db9255fd3583359ad9e5",
+      "merkleRoot": "b5d555aaefee14117f3ff8fbef919e45c5dc38f8dfac75b4ca02892368ee8738"
+    }
+  },
+  "chains": {
+    "jihoon": [
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 0,
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "timestamp": "2026-11-21T00:00:00+09:00",
+        "module": "genesis",
+        "tier": "GENESIS",
+        "reward": {
+          "amount": 0,
+          "unit": "TIME"
+        },
+        "payload": {
+          "label": "제네시스 블록",
+          "studentId": "jihoon",
+          "studentName": "신지훈",
+          "networkMode": "official",
+          "note": "ShinPoW Official Genesis — 2026-11-21 지훈 & 이현의 성장 기록 시작"
+        },
+        "payloadHash": "3093e8aaa2ff8ef5ab041618fdefa41e93e92530d5ddb96e70f1e3c03f2f7820",
+        "difficulty": "GENESIS",
+        "nonce": 0,
+        "hash": "b75ae26e41f63fadecac4d35b161afbf0471bcf512f43424c2ea7d4e235e24f7",
+        "onchain": null
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 1,
+        "prevHash": "b75ae26e41f63fadecac4d35b161afbf0471bcf512f43424c2ea7d4e235e24f7",
+        "timestamp": "2026-11-22T10:22:05+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-21",
+          "label": "2026-11-21 (토)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "기하와 수론(최소공배수) 융합 · 3등급"
+          },
+          "proofs": {
+            "basic": "8c65dc85e1627efcff5719017511ec0d1ad7175b011c7655367b2169b6efe984"
+          }
+        },
+        "payloadHash": "5ae207df898961ef0a931b35abe1a79c3038b73f72099a3e72a59e649d7f8615",
+        "difficulty": "00",
+        "nonce": 302,
+        "hash": "00d2ef3a24337071ced3e03d74f54b2ddcb5d742f193b681253f93dc56b3a897",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xa626dbf5b16713d2218e02888a128659914e6f75703d83a7a54c07312c646d13",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xa626dbf5b16713d2218e02888a128659914e6f75703d83a7a54c07312c646d13",
+          "anchoredAt": "2026-11-22T01:22:06.810Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 2,
+        "prevHash": "00d2ef3a24337071ced3e03d74f54b2ddcb5d742f193b681253f93dc56b3a897",
+        "timestamp": "2026-11-23T20:18:46+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-23",
+          "label": "2026-11-23 (월)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "로봇 구동계와 기어비 · 3등급"
+          },
+          "proofs": {
+            "basic": "f871032c4271f3a0810f328da917d09516a16053aec9f750d61421356a39fbc2"
+          }
+        },
+        "payloadHash": "c097e902f8e65775782f877cf7e664662b6a1e651303d1919d7b1c33d6c234bf",
+        "difficulty": "00",
+        "nonce": 658,
+        "hash": "0004b6573059f64040123c3ccb1f57189f80d15231c9d350ab8ab42ebf26f5ef",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xf26a1f744e809ab6def2fab575e84ab6687e5e59c875b77095114eca0c9343ce",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xf26a1f744e809ab6def2fab575e84ab6687e5e59c875b77095114eca0c9343ce",
+          "anchoredAt": "2026-11-23T11:18:53.339Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 3,
+        "prevHash": "0004b6573059f64040123c3ccb1f57189f80d15231c9d350ab8ab42ebf26f5ef",
+        "timestamp": "2026-11-23T20:19:10+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-23",
+          "label": "2026-11-23 (월)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "이산수학 및 필승 전략(님 게임) · 4등급"
+          },
+          "proofs": {
+            "adv": "10d6824e2fc48880db8a1bcfe3ebc195e3d06648f04e4c0227163763b9f69438"
+          }
+        },
+        "payloadHash": "d586a3b724bbf88f18d3245993e45f56a0d78057c9ad0124355d647e7beb528b",
+        "difficulty": "00",
+        "nonce": 498,
+        "hash": "00a308d9e41767d894c2597c2126fbeb19b03103656bd2c419a2b171da20c877",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xa9c222b33848d258b86409e343b6a1cd91b2c846a16c887710331944b5c0b3e4",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xa9c222b33848d258b86409e343b6a1cd91b2c846a16c887710331944b5c0b3e4",
+          "anchoredAt": "2026-11-23T11:19:12.673Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 4,
+        "prevHash": "00a308d9e41767d894c2597c2126fbeb19b03103656bd2c419a2b171da20c877",
+        "timestamp": "2026-11-23T20:19:40+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-22",
+          "label": "2026-11-22 (일)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "물리학 융합(돌림힘의 평형) · 3등급"
+          },
+          "proofs": {
+            "basic": "1418de2c282684be8eea8038baa48559e07d61cf874caae8f1de7c785ec71935"
+          }
+        },
+        "payloadHash": "3e0b06e22c7d8eb2821d58eb889687f06797be349c29b5764f1a48125638b351",
+        "difficulty": "00",
+        "nonce": 274,
+        "hash": "0023e0a5f81107358c88d4933875a13e95bf3f22ab54014b01043e29af287c43",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x8c38b42717f7aad501b365a5990bcf7eb3de191cc7e87155eaf01a580d39d16e",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x8c38b42717f7aad501b365a5990bcf7eb3de191cc7e87155eaf01a580d39d16e",
+          "anchoredAt": "2026-11-23T11:19:41.633Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 5,
+        "prevHash": "0023e0a5f81107358c88d4933875a13e95bf3f22ab54014b01043e29af287c43",
+        "timestamp": "2026-11-23T20:21:55+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-22",
+          "label": "2026-11-22 (일)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "상대속도와 비례 추론(왕복 운동) · 4등급"
+          },
+          "proofs": {
+            "adv": "5b1b6589520bbb70393aa5be920e266387e2a3f455b54418b310555d8bb3ca1f"
+          }
+        },
+        "payloadHash": "51475023a02e0165d9ee7a133018aa14a889e5a02276741f358ce877dbbcffe2",
+        "difficulty": "00",
+        "nonce": 664,
+        "hash": "005c097498ba0a6f5a601681729c2bf9d04770d1b4fca19b67ba42aabdbad5b4",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x52304635c7bb3a6b66e18136479338d85dd4f68130bb91a5e4bab71dc2d19069",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x52304635c7bb3a6b66e18136479338d85dd4f68130bb91a5e4bab71dc2d19069",
+          "anchoredAt": "2026-11-23T11:22:02.831Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 6,
+        "prevHash": "005c097498ba0a6f5a601681729c2bf9d04770d1b4fca19b67ba42aabdbad5b4",
+        "timestamp": "2026-11-23T20:24:39+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-21",
+          "label": "2026-11-21 (토)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "정수론과 알고리즘 추론 · 4등급"
+          },
+          "proofs": {
+            "adv": "e365ecc1b007eb15d0169e5066e3688b748651e3be3616fc86fb14ed05c11872"
+          }
+        },
+        "payloadHash": "8113caf19098757821c4067981808abb287dacdbe55c2c8e4571e023ee9c3de6",
+        "difficulty": "00",
+        "nonce": 570,
+        "hash": "0059d36ff5eec62e9a23c5433f6a312fcd97a06d750de75a82e6d754162bd282",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xa78f277f0ee54ac97eadac287884996af4dbc5fa89c562945a116653f6a92956",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xa78f277f0ee54ac97eadac287884996af4dbc5fa89c562945a116653f6a92956",
+          "anchoredAt": "2026-11-23T11:24:41.859Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 7,
+        "prevHash": "0059d36ff5eec62e9a23c5433f6a312fcd97a06d750de75a82e6d754162bd282",
+        "timestamp": "2026-11-24T18:46:34+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-24",
+          "label": "2026-11-24 (화)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "수론과 모듈러 연산(거듭제곱의 끝자리 및 십의 자리 수 규칙) · 4등급"
+          },
+          "proofs": {
+            "adv": "3843ac3d84bcf6704e7e0994237e98ee63801880398c7d45bca4d1a6f3d9b7c5"
+          }
+        },
+        "payloadHash": "b5313d925d2a3d3d6b8dbc322b033a70cff537009aea1ab6923f9d792475e669",
+        "difficulty": "00",
+        "nonce": 257,
+        "hash": "0075472679fea93dc98ffa18deed857656aaea7963f6e65a54d3e925523668c3",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x2c580dc800f6d663051be7bea825090b2426ac44f988f96b64d66e962c43db6a",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x2c580dc800f6d663051be7bea825090b2426ac44f988f96b64d66e962c43db6a",
+          "anchoredAt": "2026-11-24T09:46:36.042Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 8,
+        "prevHash": "0075472679fea93dc98ffa18deed857656aaea7963f6e65a54d3e925523668c3",
+        "timestamp": "2026-11-27T15:40:43+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-27",
+          "label": "2026-11-27 (금)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "입체기하와 표면 최단거리 · 3등급"
+          },
+          "proofs": {
+            "basic": "681e5223eb5448fe69572e6e6510e6e048b25ad20898280721e7dc5980d8a76d"
+          }
+        },
+        "payloadHash": "7f193ca3a9cc1c2845f5421505ffc890b4c534fe46f71ddf3b094a9a6ee20c22",
+        "difficulty": "00",
+        "nonce": 303,
+        "hash": "0055f527ba3802fd56fb711bd41edae96086e5af1cd1542418648bcd6489f7ec",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xeacefb06b5ec7d7b8dcf493dcbbdcd175669b0bf5dae56a742d4d2efe516a068",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xeacefb06b5ec7d7b8dcf493dcbbdcd175669b0bf5dae56a742d4d2efe516a068",
+          "anchoredAt": "2026-11-27T06:40:49.868Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 9,
+        "prevHash": "0055f527ba3802fd56fb711bd41edae96086e5af1cd1542418648bcd6489f7ec",
+        "timestamp": "2026-11-27T15:41:54+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-27",
+          "label": "2026-11-27 (금)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "조합론과 조건 색칠하기 · 4등급"
+          },
+          "proofs": {
+            "adv": "f766ddc671ec066baaa7f14a103bcbfd45f31f8ad5b69c1e5f4e1b81a3182cfc"
+          }
+        },
+        "payloadHash": "8c1e95fd5c2671995e1c98968ccd22848a9a585b952713c90d7cba994d8d03cd",
+        "difficulty": "00",
+        "nonce": 224,
+        "hash": "00d0c169da3ae071ce52d8914f6d69911d50fa2b5da4b220a239399a4e61ebcb",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x98172beea3f3d9fff6dd90864762d529180ee8a1647536638c113f4748cd25c1",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x98172beea3f3d9fff6dd90864762d529180ee8a1647536638c113f4748cd25c1",
+          "anchoredAt": "2026-11-27T06:42:00.908Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 10,
+        "prevHash": "00d0c169da3ae071ce52d8914f6d69911d50fa2b5da4b220a239399a4e61ebcb",
+        "timestamp": "2026-11-27T15:43:18+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-26",
+          "label": "2026-11-26 (목)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "천문학 융합과 닮음비(개기일식과 달의 지름) · 3등급",
+            "adv": "조합론과 비둘기집 원리(합 조건의 최소 추출 개수) · 4등급"
+          },
+          "proofs": {
+            "basic": "9a7e52d4d2745a9a8597c7fc6019e73664ec92e5d42ecdff20a020f4d5964352",
+            "adv": "6f52bb427ac0af5be064dbb7fddb46aedcd24d84442659359d2ae6c889662598"
+          }
+        },
+        "payloadHash": "7a2d2536afa3be145e95b129d4c6b5030f26aa3c7f16389d26898b631c327170",
+        "difficulty": "00",
+        "nonce": 383,
+        "hash": "009065acaab4300760e04c9268881e324fdfda197a82f934462d40a7f3ca30f7",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xe30d878963522d977312b0413c352332458f30b24a305b72268f3d85294cbf9a",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xe30d878963522d977312b0413c352332458f30b24a305b72268f3d85294cbf9a",
+          "anchoredAt": "2026-11-27T06:43:20.819Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 11,
+        "prevHash": "009065acaab4300760e04c9268881e324fdfda197a82f934462d40a7f3ca30f7",
+        "timestamp": "2026-11-28T07:49:40+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-28",
+          "label": "2026-11-28 (토)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "작업 효율과 일의 완성률(방정식 응용) · 3등급"
+          },
+          "proofs": {
+            "basic": "51c8fc6ae336d2f74eee0699bd448647717f958bf884367ae53595b5474d66e9"
+          }
+        },
+        "payloadHash": "fb5a253b35faa662c53f62c920782b45a452365f5773c258914bd223aeb8e2d5",
+        "difficulty": "00",
+        "nonce": 377,
+        "hash": "0060df63a37ed28f4503f867596455d46740b42243a35b406d611bd3141a5b32",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xb68e74d49d807608ded723f9e761882ae6adedb58bdce3fc3b534ada9c7ab9b8",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xb68e74d49d807608ded723f9e761882ae6adedb58bdce3fc3b534ada9c7ab9b8",
+          "anchoredAt": "2026-11-27T22:49:47.180Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 12,
+        "prevHash": "0060df63a37ed28f4503f867596455d46740b42243a35b406d611bd3141a5b32",
+        "timestamp": "2026-11-29T11:56:35+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-29",
+          "label": "2026-11-29 (일)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "물리학 융합과 지레의 원리(모멘트 평형 방정식) · 3등급"
+          },
+          "proofs": {
+            "basic": "e1a24b7f29209c02e1ec4fa0a94b1a0e895375c92fff7163a2a6ab55367b317f"
+          }
+        },
+        "payloadHash": "803f83cffffcf815dced5fbbef16f0125a3977eb89843d093d5bbe91401a6457",
+        "difficulty": "00",
+        "nonce": 229,
+        "hash": "0038f073edadd86c2164b1f15ee28a5b171e993a1af0bd0060277499174ba780",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x901a2faad8ae0db69dc09dc6231f9160d860ce4bfd9d7de21f537a02053ff4d0",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x901a2faad8ae0db69dc09dc6231f9160d860ce4bfd9d7de21f537a02053ff4d0",
+          "anchoredAt": "2026-11-29T02:56:37.361Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 13,
+        "prevHash": "0038f073edadd86c2164b1f15ee28a5b171e993a1af0bd0060277499174ba780",
+        "timestamp": "2026-11-29T12:03:04+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-29",
+          "label": "2026-11-29 (일)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "수론과 유클리드 알고리즘 및 선형 디오판토스 최적화 · 4등급"
+          },
+          "proofs": {
+            "adv": "b0ad9a06acfc5106c231fa7fff4d6d3de6fa0d1159f7e812efa469f52fdab8df"
+          }
+        },
+        "payloadHash": "4be65da2b9bfa8056a59d92c2052066b7a9b738bb44327415b0eba228eac1d4a",
+        "difficulty": "00",
+        "nonce": 372,
+        "hash": "00d956fb02bc11a970723b4fc9e7056ec0ac9edbf5e407ea3e5963ddb958a652",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xd9902ea0c9a21e526acdabd4ce37948e7796edfe809cff5d71d921aa037b5a65",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xd9902ea0c9a21e526acdabd4ce37948e7796edfe809cff5d71d921aa037b5a65",
+          "anchoredAt": "2026-11-29T03:03:07.058Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:jihoon",
+        "index": 14,
+        "prevHash": "00d956fb02bc11a970723b4fc9e7056ec0ac9edbf5e407ea3e5963ddb958a652",
+        "timestamp": "2026-11-29T12:04:21+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "jh-2026-11-25",
+          "label": "2026-11-25 (수)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "군수열과 격자 좌표 추론 · 4등급"
+          },
+          "proofs": {
+            "adv": "2d845e867559ee6de748c8c2b87d44f07c192f6f1ca69a499199d8db050cf712"
+          }
+        },
+        "payloadHash": "ef765c683eb60efd94e7643a27791d423e424a9cea315bf99b6ad7f1c4b467b6",
+        "difficulty": "00",
+        "nonce": 472,
+        "hash": "00c2a490293a1d42ce3bef8887518241ca9af79fb22f5fe1658415915a38eadf",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xc23ab7c2dc60c4f85a9d1b4de41fa96dd046af151822b55ded2f9139a363ae4a",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xc23ab7c2dc60c4f85a9d1b4de41fa96dd046af151822b55ded2f9139a363ae4a",
+          "anchoredAt": "2026-11-29T03:04:23.828Z"
+        }
+      }
+    ],
+    "leehyun": [
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 0,
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "timestamp": "2026-11-21T00:00:00+09:00",
+        "module": "genesis",
+        "tier": "GENESIS",
+        "reward": {
+          "amount": 0,
+          "unit": "TIME"
+        },
+        "payload": {
+          "label": "제네시스 블록",
+          "studentId": "leehyun",
+          "studentName": "신이현",
+          "networkMode": "official",
+          "note": "ShinPoW Official Genesis — 2026-11-21 지훈 & 이현의 성장 기록 시작"
+        },
+        "payloadHash": "338992be7ddeae397a7b9324a367aa2a745e4bfbb9bd410286e5d0874d9e2be9",
+        "difficulty": "GENESIS",
+        "nonce": 0,
+        "hash": "64d915cee216469cef355c6070ba72f16d464d1bb0ef0581cf99aba5f54194a5",
+        "onchain": null
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 1,
+        "prevHash": "64d915cee216469cef355c6070ba72f16d464d1bb0ef0581cf99aba5f54194a5",
+        "timestamp": "2026-11-22T07:27:06+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-21",
+          "label": "2026-11-21 (토)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "천문학 주기와 배수 · 3등급"
+          },
+          "proofs": {
+            "basic": "9f376e94b4a22cfafb5bbfa2cc3b10f740dee978f384306156b9ff9187ac4431"
+          }
+        },
+        "payloadHash": "b9e33a8352852053a5ab7a79f231e5495a2461f88868c831e50f54464de5ff12",
+        "difficulty": "00",
+        "nonce": 278,
+        "hash": "00a3b7290f5dd8bc2dddd6c4c350c421103dda4733af16e997d046e6ee470ba3",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xbe6705e966932311591510797094f8bbbabe7d8d69d145eb5c631fa169372c67",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xbe6705e966932311591510797094f8bbbabe7d8d69d145eb5c631fa169372c67",
+          "anchoredAt": "2026-11-22T01:20:57.717Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 2,
+        "prevHash": "00a3b7290f5dd8bc2dddd6c4c350c421103dda4733af16e997d046e6ee470ba3",
+        "timestamp": "2026-11-22T07:32:16+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-21",
+          "label": "2026-11-21 (토)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "논리 추론과 최적화 알고리즘 · 4등급"
+          },
+          "proofs": {
+            "adv": "2efaa49d91425a3adfba4ce2742ea61f56c913d15b4231d0b16f6e329004f2d7"
+          }
+        },
+        "payloadHash": "d275c4cb5a89804c9dc3b48f05e27f5d205360b64786da4bf42292f5bb2ac963",
+        "difficulty": "00",
+        "nonce": 214,
+        "hash": "003c20f7889edc7283a09dca217810f828aca4448890ea88d6d31f0583be9c33",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x2e7a1b1b196fd1ab898e3135d07dbc8893a3f84c41377577ad4f1302510025c1",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x2e7a1b1b196fd1ab898e3135d07dbc8893a3f84c41377577ad4f1302510025c1",
+          "anchoredAt": "2026-11-22T01:20:58.270Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 3,
+        "prevHash": "003c20f7889edc7283a09dca217810f828aca4448890ea88d6d31f0583be9c33",
+        "timestamp": "2026-11-22T11:07:51+09:00",
+        "module": "math",
+        "tier": "CORE",
+        "reward": {
+          "amount": 1,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-22",
+          "label": "2026-11-22 (일)",
+          "parts": [
+            "basic"
+          ],
+          "topics": {
+            "basic": "양팔저울과 미지수 추론(방정식 기초) · 3등급"
+          },
+          "proofs": {
+            "basic": "605eb13c5d729c88c331adbfb9e0991001de345feb211267e352dcbf6c44efaf"
+          }
+        },
+        "payloadHash": "ce54d16096649b43eb01f5e9a0c16565036c37be6c2ca60cdf5965e714078b49",
+        "difficulty": "00",
+        "nonce": 199,
+        "hash": "0017de05149d8e088c915c3f070e960bf18bbba912b5a833b0e7a0c05a6c06cb",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0xd3386ecda80c7a0aede83f36b8e783c1512b1fd1ca5d267355d92611cf044f63",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0xd3386ecda80c7a0aede83f36b8e783c1512b1fd1ca5d267355d92611cf044f63",
+          "anchoredAt": "2026-11-22T02:07:52.610Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 4,
+        "prevHash": "0017de05149d8e088c915c3f070e960bf18bbba912b5a833b0e7a0c05a6c06cb",
+        "timestamp": "2026-11-22T11:18:26+09:00",
+        "module": "math",
+        "tier": "BOOST",
+        "reward": {
+          "amount": 2,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-22",
+          "label": "2026-11-22 (일)",
+          "parts": [
+            "adv"
+          ],
+          "topics": {
+            "adv": "정육면체 전개도와 공간 대칭 추론 · 4등급"
+          },
+          "proofs": {
+            "adv": "68c1cc463ca5f7a54b9967751c6fd9c9c8d06f4e9a310ade5a96bc0482901775"
+          }
+        },
+        "payloadHash": "fca72999e6c9455c154c43b5a353b07d06e74ef7d799c59328addb932ecafb26",
+        "difficulty": "00",
+        "nonce": 177,
+        "hash": "003a24e5a1fcbf89e5bdc1e09145cb917fbe21e00a7603a63bbe61370b81c3dd",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x4596b711cdb04c6cd1cde9306d1f109897bfb8ed5485e5933e6bf0c148da10e2",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x4596b711cdb04c6cd1cde9306d1f109897bfb8ed5485e5933e6bf0c148da10e2",
+          "anchoredAt": "2026-11-22T02:18:27.796Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 5,
+        "prevHash": "003a24e5a1fcbf89e5bdc1e09145cb917fbe21e00a7603a63bbe61370b81c3dd",
+        "timestamp": "2026-11-23T17:09:30+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-23",
+          "label": "2026-11-23 (월)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "측정과 비례(톱니바퀴 회전과 시간) · 3등급",
+            "adv": "수학 퍼즐과 공간 추론(쌓기나무 최적화) · 4등급"
+          },
+          "proofs": {
+            "basic": "db9e874b9fca91c99522cc496c200b2389ffc27486691071b8dfd84c1c112568",
+            "adv": "cf04612c22b2c125bbc8f1e6f26864a4c439eb177ac9814c141de8bbc5f21d29"
+          }
+        },
+        "payloadHash": "fa5806af74282a63c9d37256d8acf15f2525e9cd83c6bfb97115490bf0423aad",
+        "difficulty": "00",
+        "nonce": 356,
+        "hash": "0057f5c74eed4a8e1b7da44663ae50dbfa0220a894bfc9c10d327dad289bfc09",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": null,
+          "alreadyOnchain": true,
+          "explorerUrl": "https://sepolia.basescan.org/address/0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "anchoredAt": "2026-11-23T08:09:35.000Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 6,
+        "prevHash": "0057f5c74eed4a8e1b7da44663ae50dbfa0220a894bfc9c10d327dad289bfc09",
+        "timestamp": "2026-11-24T18:38:16+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-24",
+          "label": "2026-11-24 (화)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "프랙탈과 패턴 규칙성(단계별 개수 변화 추론) · 3등급",
+            "adv": "복면산 및 조건을 만족하는 수 추론 · 4등급"
+          },
+          "proofs": {
+            "basic": "f40589552cfb41de56d89b74ff5a191fffda385bd7fafb244be11d9f7df97bcb",
+            "adv": "7450eaaec77a7235b7c14a331bc15a9e19563848f019c61129cfd098eceb9570"
+          }
+        },
+        "payloadHash": "ddbc5a961ba8a204f2497c0edf2d529bccc63059f42ffc34a246950d37ed9758",
+        "difficulty": "00",
+        "nonce": 353,
+        "hash": "004264791f088cafb26c0a8be58493eeaeeda65317ee0e6e285478b58a7fc520",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x82da837628c747bfd428abb2a63a242a20702684d8177496b711b3f9a2e82850",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x82da837628c747bfd428abb2a63a242a20702684d8177496b711b3f9a2e82850",
+          "anchoredAt": "2026-11-24T09:38:18.621Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 7,
+        "prevHash": "004264791f088cafb26c0a8be58493eeaeeda65317ee0e6e285478b58a7fc520",
+        "timestamp": "2026-11-24T18:50:01+09:00",
+        "module": "memory",
+        "tier": "MEMORY",
+        "reward": {
+          "amount": 0,
+          "unit": "TIME"
+        },
+        "payload": {
+          "label": "ㄹ",
+          "dateLabel": "2026-11-24",
+          "txCount": 1,
+          "totalMinutes": 30,
+          "categories": [
+            "memory"
+          ],
+          "activities": [
+            {
+              "txId": "act-1795513801898-r31js",
+              "category": "memory",
+              "title": "ㄹ",
+              "memo": "ㅇ",
+              "durationMinutes": 30,
+              "timeDelta": 0,
+              "mood": "😊",
+              "tags": [
+                "ㅇㄹ"
+              ],
+              "link": ""
+            }
+          ]
+        },
+        "payloadHash": "63d0a0e763ea0ef2a19764b221a3fb19e4e482e7ac45d3762897272124354bfa",
+        "difficulty": "00",
+        "nonce": 350,
+        "hash": "00deb5f0377a60f8618f9188c43f1e32e0c7921eacf50a6633621cf2ff1f55cc",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x4f1e93e5010a92a0640786309a10b3218eb26cc662f1ca9b1923b792c559156e",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x4f1e93e5010a92a0640786309a10b3218eb26cc662f1ca9b1923b792c559156e",
+          "anchoredAt": "2026-11-24T09:50:04.075Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 8,
+        "prevHash": "00deb5f0377a60f8618f9188c43f1e32e0c7921eacf50a6633621cf2ff1f55cc",
+        "timestamp": "2026-11-25T07:09:01+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-25",
+          "label": "2026-11-25 (수)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "시계와 각도 측정 · 3등급",
+            "adv": "규칙성과 조건 경로의 수 · 4등급"
+          },
+          "proofs": {
+            "basic": "1f74b4eb53e71fc9a69ccf7d7272f06343efb45c820fd698f09827bc5180bd35",
+            "adv": "245bde1eed0d14064e0114450d866a3a11efe6b8de78a4ccc0420cb35c21a300"
+          }
+        },
+        "payloadHash": "f4221627bf57c4d28edfdefda45a51878057846d9de8096da4253648fa8998a5",
+        "difficulty": "00",
+        "nonce": 230,
+        "hash": "00d1efd536a0ee462ecb7fd44cd1e316e37fe75c39476ba2fce20ccd355b48eb",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x7291798d1445374b0d09894603e5242cc86ea9e6f3ef5244d7bbd3b51051afde",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x7291798d1445374b0d09894603e5242cc86ea9e6f3ef5244d7bbd3b51051afde",
+          "anchoredAt": "2026-11-24T22:09:10.813Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 9,
+        "prevHash": "00d1efd536a0ee462ecb7fd44cd1e316e37fe75c39476ba2fce20ccd355b48eb",
+        "timestamp": "2026-11-26T17:26:18+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-26",
+          "label": "2026-11-26 (목)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "달력의 주기성과 요일 추론 · 3등급",
+            "adv": "물리학 융합과 비례식(용수철 탄성과 무게 추론) · 4등급"
+          },
+          "proofs": {
+            "basic": "84fbd90ecf4fa9e157beaef274339e6ba0912c9216b927ec6ea875661049e997",
+            "adv": "f8f620b2a40ec3847790cc14cdf2147ba74f70c7722facbd223af9fe6b70f2ca"
+          }
+        },
+        "payloadHash": "7fbb3c70b154bc8c2f7b8814a43176da8daa14b00aa6346a8602e6992c115137",
+        "difficulty": "00",
+        "nonce": 436,
+        "hash": "0026eac19f10b0d20ef5df3eb25e422498c72bfd7775d1af71d708e8a17ad043",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x7a66db5d4c529d3980c36126d8dcbe670fe8affcbf75757548b3dbb90ad93ea9",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x7a66db5d4c529d3980c36126d8dcbe670fe8affcbf75757548b3dbb90ad93ea9",
+          "anchoredAt": "2026-11-26T08:26:25.092Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 10,
+        "prevHash": "0026eac19f10b0d20ef5df3eb25e422498c72bfd7775d1af71d708e8a17ad043",
+        "timestamp": "2026-11-27T19:40:43+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-27",
+          "label": "2026-11-27 (금)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "광학 기하 퍼즐과 빛의 반사 · 3등급",
+            "adv": "암호 해독과 규칙성 · 4등급"
+          },
+          "proofs": {
+            "basic": "54e33fed07375103dec5dbd7791e0dccea7dbbe59ef9141d20773733fe3007bc",
+            "adv": "a6a8a2ca9cb63e4a11b94b6f4f08ec4fb397876d8546339a72753d29cbd6a943"
+          }
+        },
+        "payloadHash": "c4e970a067822227d8b8a76577959c835e5a42bd9660a02a785baabb42597252",
+        "difficulty": "00",
+        "nonce": 256,
+        "hash": "0013a6cac001895e7a4311e8018e96ba5c3b6e770696dcc4e9bdea9645a2ef4f",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x3a466d551cc53688c0ad3819b3c0a94d0c618c3ad61bc98a0ca059bdea61a556",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x3a466d551cc53688c0ad3819b3c0a94d0c618c3ad61bc98a0ca059bdea61a556",
+          "anchoredAt": "2026-11-27T10:40:46.237Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 11,
+        "prevHash": "0013a6cac001895e7a4311e8018e96ba5c3b6e770696dcc4e9bdea9645a2ef4f",
+        "timestamp": "2026-11-28T07:59:34+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-28",
+          "label": "2026-11-28 (토)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "천문학 융합과 공전 주기(최소공배수 활용) · 3등급",
+            "adv": "자료와 논리 추론(벤다이어그램과 포함-배제) · 4등급"
+          },
+          "proofs": {
+            "basic": "f08fdb4e202e2771d17c8490839e0682621d11596dcb85a2f4ce2abe5c617f4d",
+            "adv": "22572502159cda3da1fc286a4fce7a2419e5e7a400156fb8c6ab945fbd386729"
+          }
+        },
+        "payloadHash": "89df0e08b089d5b6f62cbe9ac66cf3602d588d6d85a4e7da84a4bdfeca0a54b0",
+        "difficulty": "00",
+        "nonce": 251,
+        "hash": "00f89bea6247c3b108f27e40e2163fac467e33e322b06856d459acdcce69af8d",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": null,
+          "alreadyOnchain": true,
+          "explorerUrl": "https://sepolia.basescan.org/address/0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "anchoredAt": "2026-11-27T22:59:38.000Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 12,
+        "prevHash": "00f89bea6247c3b108f27e40e2163fac467e33e322b06856d459acdcce69af8d",
+        "timestamp": "2026-11-29T09:56:27+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-29",
+          "label": "2026-11-29 (일)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "입체도형 전개도와 공간 대칭 추론 · 3등급",
+            "adv": "물리학 융합과 음파의 속력(메아리와 비례 추론) · 4등급"
+          },
+          "proofs": {
+            "basic": "5e5b32406c179f742ea7f939bb341156deecb9dfddcbec8a8fcd728d48e8d0b5",
+            "adv": "5666e4eb52f15f275d8f969a4ca04197635a526417edbe0b0e86de099661c5d1"
+          }
+        },
+        "payloadHash": "d2f361ef930b10399d2e1f03ce3f456aba9e3a523e77249e3197565a2b839bb2",
+        "difficulty": "00",
+        "nonce": 236,
+        "hash": "003cbd5318e0e90079b1217691964d4e3f3ca574b374c0b8fcf885dc84719c41",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x82da3f2c5ef375fd477e88b29dc37d322be36ee0054f07b70f98df129ea806ba",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x82da3f2c5ef375fd477e88b29dc37d322be36ee0054f07b70f98df129ea806ba",
+          "anchoredAt": "2026-11-29T00:56:29.423Z"
+        }
+      },
+      {
+        "version": 1,
+        "chainId": "shinpow:leehyun",
+        "index": 13,
+        "prevHash": "003cbd5318e0e90079b1217691964d4e3f3ca574b374c0b8fcf885dc84719c41",
+        "timestamp": "2026-11-30T19:07:10+09:00",
+        "module": "math",
+        "tier": "MASTER",
+        "reward": {
+          "amount": 3,
+          "unit": "TIME"
+        },
+        "payload": {
+          "dayId": "lh-2026-11-30",
+          "label": "2026-11-30 (월)",
+          "parts": [
+            "adv",
+            "basic"
+          ],
+          "topics": {
+            "basic": "예술 기하학 및 테셀레이션 패턴 추론 · 3등급",
+            "adv": "논리 추론 및 모순을 이용한 진실 찾기 · 4등급"
+          },
+          "proofs": {
+            "basic": "b2538a395cd225794072cc345d5f9a54a9759f7ff4a75e7dd7892829a5059420",
+            "adv": "cdd18941943a6e327b2549c4aee162e545bfa0ac031ba26983539da7fa601aca"
+          }
+        },
+        "payloadHash": "2b3371f9f72bbb46746e124648f449fa29d0075b16b203249191af3713906df0",
+        "difficulty": "00",
+        "nonce": 505,
+        "hash": "00760c954804d2f8ccca7fc49ebce70a5ae261822535db9255fd3583359ad9e5",
+        "onchain": {
+          "provider": "base",
+          "mode": "single",
+          "network": "base-sepolia",
+          "contractAddress": "0x53D2A84Bf2B6D23347E21BaE50A7942eA10Ba4E4",
+          "txHash": "0x28bb179ad83d476380b785a43c0d75b5ff0373ca0cc2a8ef778c7c526416cd37",
+          "explorerUrl": "https://sepolia.basescan.org/tx/0x28bb179ad83d476380b785a43c0d75b5ff0373ca0cc2a8ef778c7c526416cd37",
+          "anchoredAt": "2026-11-30T10:07:13.234Z"
+        }
+      }
+    ]
+  },
+  "solved": {
+    "jihoon": {
+      "jh-2026-11-21": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-23": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-22": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-24": {
+        "basic": false,
+        "adv": true
+      },
+      "jh-2026-11-27": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-26": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-28": {
+        "basic": true,
+        "adv": false
+      },
+      "jh-2026-11-29": {
+        "basic": true,
+        "adv": true
+      },
+      "jh-2026-11-25": {
+        "basic": false,
+        "adv": true
+      }
+    },
+    "leehyun": {
+      "lh-2026-11-21": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-22": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-23": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-24": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-25": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-26": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-27": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-28": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-29": {
+        "basic": true,
+        "adv": true
+      },
+      "lh-2026-11-30": {
+        "basic": true,
+        "adv": true
+      }
+    }
+  }
+}
