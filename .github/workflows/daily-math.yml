@@ -78,11 +78,8 @@ jobs:
             echo "No problem changes to commit."
           fi
 
-  deploy:
+  build:
     needs: generate
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,5 +89,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait briefly for GitHub artifact index consistency
+        run: sleep 5
       - id: deployment
         uses: actions/deploy-pages@v4
