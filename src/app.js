@@ -65,23 +65,8 @@ const state = {
   deferredInstallPrompt: null,
   currentAnchorMerkle: '',
   latestOtsReceipt: null,
-  revealedAnswers: {},
   decodedAnswerCache: {}
 };
-
-function getKstTodayDateString() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
-}
-
-function extractDayDate(day) {
-  const match = String(day?.id || day?.label || '').match(/\d{4}-\d{2}-\d{2}/);
-  return match ? match[0] : null;
-}
-
-function isPastDay(day) {
-  const dayDate = extractDayDate(day);
-  return Boolean(dayDate && dayDate < getKstTodayDateString());
-}
 
 function requestDecodedAnswer(prob) {
   if (!prob?.id || !prob?.answerEnc) return;
@@ -755,8 +740,7 @@ function renderProblemPartCard(sid, day, partKey, solvedDay, mined) {
 
   const isMined = Boolean(mined[meta.minedKey]);
   const isSolved = Boolean(solvedDay[partKey]);
-  const canInspectAnswer = isMined || isSolved || isPastDay(day) || state.parentUnlocked;
-  if (canInspectAnswer && prob.answerEnc && state.decodedAnswerCache[prob.id] === undefined) {
+  if ((isMined || isSolved) && prob.answerEnc && state.decodedAnswerCache[prob.id] === undefined) {
     requestDecodedAnswer(prob);
   }
 
@@ -794,10 +778,7 @@ function renderProblemPartCard(sid, day, partKey, solvedDay, mined) {
     btnEl.className = meta.activeBtnCls;
   }
 
-  // Answer disclosure box:
-  // - Solved/mined: show entered/verified answer immediately
-  // - Unsolved past day or Parent Mode unlocked: allow toggling reveal when answerEnc exists
-  // - Today's unsolved problem (when locked): stay completely hidden
+  // 푼(해결/채굴 완료) 문제에 대해서만 입력 정답 및 확인 정답 표시
   if ((isMined || isSolved) && displayAns) {
     const showDiffNote = enteredAns && decodedAns && enteredAns !== decodedAns;
     boxEl.className = 'flex items-center justify-between gap-2 flex-wrap rounded-xl bg-white/80 border border-emerald-200/80 px-3 py-2 text-xs';
@@ -805,28 +786,6 @@ function renderProblemPartCard(sid, day, partKey, solvedDay, mined) {
       <span class="font-semibold text-emerald-700">✓ ${enteredAns ? '내가 입력한 정답' : '확인된 정답'}: <span class="font-mono-code font-bold text-[#191F28]">${escapeHtml(displayAns)}</span></span>
       ${showDiffNote ? `<span class="text-[11px] text-[#6B7684] font-mono-code">기준 정답: ${escapeHtml(decodedAns)}</span>` : ''}
     `;
-  } else if (!isMined && !isSolved && (isPastDay(day) || state.parentUnlocked) && prob.answerEnc) {
-    const revealKey = `${sid}:${prob.id}`;
-    const isRevealed = Boolean(state.revealedAnswers[revealKey]);
-    const labelText = isPastDay(day) ? '지난 문제 정답 보기' : '학부모 정답 보기';
-    boxEl.className = 'flex items-center justify-between gap-2 flex-wrap pt-0.5';
-    boxEl.innerHTML = `
-      <button type="button" data-reveal-prob="${escapeHtml(prob.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#D1D6DB] text-[#4E5968] hover:bg-[#F2F4F6] cursor-pointer">
-        ${isRevealed ? '정답 숨기기' : `👁️ ${labelText}`}
-      </button>
-      ${
-        isRevealed
-          ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-code bg-amber-50 text-amber-800 border border-amber-200">정답: ${escapeHtml(decodedAns || '확인 중...')}</span>`
-          : ''
-      }
-    `;
-    const toggleBtn = boxEl.querySelector('[data-reveal-prob]');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        state.revealedAnswers[revealKey] = !isRevealed;
-        renderProblems();
-      });
-    }
   } else {
     boxEl.className = 'hidden';
     boxEl.innerHTML = '';
