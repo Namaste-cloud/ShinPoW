@@ -119,33 +119,53 @@ async function main() {
 
   const jBasic = process.env.JIHOON_BASIC_LEVEL || String(diff.jihoon?.basicLevel ?? 3);
   const jAdv = process.env.JIHOON_ADV_LEVEL || String(diff.jihoon?.advLevel ?? 4);
-  const lBasic = process.env.LEEHYUN_BASIC_LEVEL || String(diff.leehyun?.basicLevel ?? 3);
-  const lAdv = process.env.LEEHYUN_ADV_LEVEL || String(diff.leehyun?.advLevel ?? 4);
+  const jChallenge = process.env.JIHOON_CHALLENGE_LEVEL || String(diff.jihoon?.challengeLevel ?? 5);
+  const lBasic = process.env.LEEHYUN_BASIC_LEVEL || String(diff.leehyun?.basicLevel ?? 3.5);
+  const lAdv = process.env.LEEHYUN_ADV_LEVEL || String(diff.leehyun?.advLevel ?? 4.5);
+  const lChallenge = process.env.LEEHYUN_CHALLENGE_LEVEL || String(diff.leehyun?.challengeLevel ?? 5);
   const topicHint = (process.env.TOPIC_HINT || '').trim();
   const jFocus = diff.jihoon?.focusNote || '';
   const lFocus = diff.leehyun?.focusNote || '';
 
   const recentTopics = {
-    jihoon: (db.jihoon || []).slice(0, 6).flatMap((d) => [d.basic?.topic, d.adv?.topic]).filter(Boolean),
-    leehyun: (db.leehyun || []).slice(0, 6).flatMap((d) => [d.basic?.topic, d.adv?.topic]).filter(Boolean)
+    jihoon: (db.jihoon || [])
+      .slice(0, 8)
+      .flatMap((d) => [d.basic?.topic, d.adv?.topic, d.challenge?.topic])
+      .filter(Boolean),
+    leehyun: (db.leehyun || [])
+      .slice(0, 8)
+      .flatMap((d) => [d.basic?.topic, d.adv?.topic, d.challenge?.topic])
+      .filter(Boolean)
   };
 
   const userPrompt = `
 오늘 날짜: ${label}
-신지훈(초6)과 신이현(초3)을 위한 오늘의 ShinPoW 수학 문제 세트를 생성하고, 반드시 순수 JSON 객체만 반환하세요.
+신지훈(초6)과 신이현(초3)을 위해 각각 **하루 3문제(기본 · 심화 · 도전 5단계)**로 구성된 오늘의 ShinPoW 수학 문제 세트를 생성하고, 반드시 순수 JSON 객체만 반환하세요.
 
-[난이도 및 포커스 설정]
-- 신지훈 기본: Level ${jBasic} / 심화: Level ${jAdv} ${jFocus ? `(포커스: ${jFocus})` : ''}
-- 신이현 기본: Level ${lBasic} / 심화: Level ${lAdv} ${lFocus ? `(포커스: ${lFocus})` : ''}
+[난이도 및 진도 포커스 설정]
+- 신지훈 기본(basic): Level ${jBasic} / 심화(adv): Level ${jAdv} / 도전(challenge): **Level ${jChallenge} (5단계)** ${jFocus ? `\n  → 범위 포커스: ${jFocus}` : ''}
+- 신이현 기본(basic): Level ${lBasic} / 심화(adv): Level ${lAdv} / 도전(challenge): **Level ${lChallenge} (5단계)** ${lFocus ? `\n  → 범위 포커스: ${lFocus}` : ''}
 ${topicHint ? `- 오늘의 특별 테마 힌트: ${topicHint}` : ''}
 
-[최근 출제된 단원 (중복 피하기)]
+[자율 분야 확장 & 다채로운 어휘·배경 지침]
+- 정해진 소수 분야에만 머물지 말고, **매일 스스로 새로운 학문·산업·테크·문화 분야를 개척하여 문제 주제를 확장**하세요.
+- 특히 다음과 같은 현대적·미래적 개념과 생생한 어휘가 자연스럽게 녹아들도록 다양화하세요:
+  · **우주/항공**: 궤도 역학, 위성 통신 지연, 화성 기지 자원 순환, 로켓 다단 연료비, 행성 공전 주기
+  · **금융시장/주식**: 주가 등락률과 복리, ETF 포트폴리오 분산 비율, 평균 매입가, 수요·공급 균형 가격, 환율·기댓값
+  · **양자/첨단물리**: 큐비트(Qubit) 중첩 확률, 양자 간섭/키 분배, 광자 에너지 준위, 반도체 나노 수율
+  · **사이버보안/암호/블록체인**: RSA 소인수분해 비밀키, 해시 충돌(비둘기집 원리), XOR/시저 암호, OTP 주기, PoW 논스
+  · **인공지능(AI)/데이터**: 신경망 가중합, 손실함수(Loss) 감소, 토큰 예측 확률, 학습 데이터 비율, 자율주행 센서
+  · **게임/메타버스**: 마인크래프트(레드스톤 틱·네더 8:1 포탈 좌표·청크·인챈트 확률), 로블록스(3D 점프 좌표·로벅스 경제·매칭 확률), 보드게임 필승 전략
+  · **기타 자율 확장**: 바이오/DNA 조합, 신재생 에너지, 스포츠 세이버메트릭스, 건축/물류, 음악 진동수 등
+- 한 세트 내의 3문제(basic, adv, challenge)도 서로 **전혀 다른 수학 단원 + 전혀 다른 스토리 분야**로 조합하세요.
+
+[최근 출제된 단원 (중복·연속 패턴 피하기)]
 - 신지훈 최근: ${recentTopics.jihoon.join(', ') || '없음'}
 - 신이현 최근: ${recentTopics.leehyun.join(', ') || '없음'}
 
-[절대 지켜야 할 문제 퀄리티 기준 (Spark/영재원 수준)]
+[절대 지켜야 할 문제 퀄리티 기준]
 1. 단순 사칙연산 1단계 대입 문제(예: "24×3×15는?")는 절대 금지합니다.
-2. 최소 2~3단계의 논리적 발상·시각화·규칙 발견·STEAM 원리(물리·기하·로보틱스·천문학·대칭/전개도·전략 게임·정수론 통찰 등)가 결합된 몰입감 있는 스토리텔링 문제로 출제하세요. (계산은 깔끔하되 발상이 빛나는 영재원·KMO 입문 수준)
+2. **challenge(3번째 문제, 5단계)**는 단순 계산량을 늘린 문제가 아니라, 영재원·KMO 입문처럼 발상의 전환, 불변량, 최단경로, 전략 게임, 고급 융합 추론이 필요한 **진짜 5단계 최고난도 문제**로 출제하세요. (풀이 검증을 더욱 꼼꼼히 수행하세요!)
 3. 각 문제의 question은 문단 줄바꿈(\\n\\n)을 활용해 읽기 편하게 구성하고, 제목([문제 제목])을 첫 줄에 넣으세요.
 4. question 맨 끝에는 반드시 "(숫자만 입력)" 또는 "(예: 3/8 형태로 입력)" 안내를 포함하세요.
 5. answer는 단위 없이 유일한 숫자 또는 기약분수 문자열(예: "6", "10.8", "3/8")만 넣고, 반드시 verificationSteps에 직접 검산 과정을 적은 뒤 최종 answer가 100% 일치하는지 확인하세요.
@@ -156,13 +176,15 @@ ${topicHint ? `- 오늘의 특별 테마 힌트: ${topicHint}` : ''}
     "id": "jh-${dateStr}",
     "label": "${label}",
     "basic": { "topic": "단원명 · ${jBasic}등급", "question": "...", "verificationSteps": "...", "answer": "..." },
-    "adv": { "topic": "단원명 · ${jAdv}등급", "question": "...", "verificationSteps": "...", "answer": "..." }
+    "adv": { "topic": "단원명 · ${jAdv}등급", "question": "...", "verificationSteps": "...", "answer": "..." },
+    "challenge": { "topic": "단원명 · ${jChallenge}등급", "question": "...", "verificationSteps": "...", "answer": "..." }
   },
   "leehyun": {
     "id": "lh-${dateStr}",
     "label": "${label}",
     "basic": { "topic": "단원명 · ${lBasic}등급", "question": "...", "verificationSteps": "...", "answer": "..." },
-    "adv": { "topic": "단원명 · ${lAdv}등급", "question": "...", "verificationSteps": "...", "answer": "..." }
+    "adv": { "topic": "단원명 · ${lAdv}등급", "question": "...", "verificationSteps": "...", "answer": "..." },
+    "challenge": { "topic": "단원명 · ${lChallenge}등급", "question": "...", "verificationSteps": "...", "answer": "..." }
   }
 }
 `.trim();

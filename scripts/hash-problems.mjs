@@ -28,7 +28,11 @@ async function main() {
     const normalizedList = [];
     for (let i = 0; i < data[sid].length; i++) {
       const item = data[sid][i];
-      if (item?.basic?.answer !== undefined || item?.adv?.answer !== undefined) {
+      if (
+        item?.basic?.answer !== undefined ||
+        item?.adv?.answer !== undefined ||
+        item?.challenge?.answer !== undefined
+      ) {
         converted += 1;
       }
       normalizedList.push(

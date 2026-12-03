@@ -17,7 +17,10 @@ import {
 import { DEFAULT_MATH_PROBLEMS } from './modules/math/defaultProblems.js';
 import {
   MATH_MODULE_ID,
+  MATH_PART_KEYS,
   hashAnswer,
+  encryptAnswer,
+  decryptAnswer,
   verifyAnswer,
   getMinedPartsForDay,
   computePendingMathReward,
@@ -61,8 +64,44 @@ const state = {
   pendingRestoreBundle: null,
   deferredInstallPrompt: null,
   currentAnchorMerkle: '',
-  latestOtsReceipt: null
+  latestOtsReceipt: null,
+  revealedAnswers: {},
+  decodedAnswerCache: {}
 };
+
+function getKstTodayDateString() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+}
+
+function extractDayDate(day) {
+  const match = String(day?.id || day?.label || '').match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : null;
+}
+
+function isPastDay(day) {
+  const dayDate = extractDayDate(day);
+  return Boolean(dayDate && dayDate < getKstTodayDateString());
+}
+
+function requestDecodedAnswer(prob) {
+  if (!prob?.id || !prob?.answerEnc) return;
+  if (state.decodedAnswerCache[prob.id] !== undefined) return;
+  state.decodedAnswerCache[prob.id] = null; // Mark in-flight to avoid duplicate decodes
+  decryptAnswer(prob.id, prob.answerEnc, APP_CONFIG.protocol.answerSalt)
+    .then((plain) => {
+      state.decodedAnswerCache[prob.id] = plain;
+      renderProblems();
+      const sid = state.activeStudent;
+      const chain = state.chains[sid] || [];
+      const selected = chain[state.selectedBlockIndex[sid]];
+      if (selected) {
+        renderBlockInspector(selected, chain.length);
+      }
+    })
+    .catch(() => {
+      delete state.decodedAnswerCache[prob.id];
+    });
+}
 
 function isBlockAnchored(block) {
   return Boolean(block?.onchain && (block.onchain.otsBase64 || block.onchain.txHash));
@@ -206,8 +245,14 @@ function getPendingMathForActiveDay(sid) {
   const day = list[idx];
   if (!day) return { day: null, solvedDay: {}, mined: {}, pending: { canMine: false, rewardAmount: 0, parts: [] } };
   const solvedDay = state.solved[sid][day.id] || { basic: false, adv: false };
-  const mined = getMinedPartsForDay(state.chains[sid], day.id);
-  const pending = computePendingMathReward({ solvedDay, minedParts: mined, tiers: APP_CONFIG.tiers });
+  const mined = getMinedPartsForDay(state.chains[sid], day.id, day);
+  const availableParts = MATH_PART_KEYS.filter((k) => Boolean(day[k]));
+  const pending = computePendingMathReward({
+    solvedDay,
+    minedParts: mined,
+    tiers: APP_CONFIG.tiers,
+    availableParts
+  });
   return { day, solvedDay, mined, pending };
 }
 
@@ -225,6 +270,20 @@ function getBlockTheme(block) {
         tileAccent: 'border-t-amber-500 bg-amber-50/40',
         badgeCls: 'bg-amber-100 text-amber-800',
         amountCls: 'text-amber-700'
+      };
+    }
+    if (block.tier === 'CHALLENGE') {
+      return {
+        tileAccent: 'border-t-rose-500 bg-rose-50/40',
+        badgeCls: 'bg-rose-100 text-rose-800',
+        amountCls: 'text-rose-700'
+      };
+    }
+    if (block.tier === 'COMBO') {
+      return {
+        tileAccent: 'border-t-purple-500 bg-purple-50/40',
+        badgeCls: 'bg-purple-100 text-purple-800',
+        amountCls: 'text-purple-700'
       };
     }
     if (block.tier === 'BOOST') {
@@ -441,16 +500,32 @@ function renderBlockInspector(block, totalCount) {
     `;
   } else if (block.module === 'math') {
     const parts = Array.isArray(block.payload?.parts) ? block.payload.parts : [];
+    const matchingDay = (state.problems[sid] || []).find((p) => p.id === block.payload?.dayId);
+    const solvedEntry = state.solved[sid]?.[block.payload?.dayId] || {};
+    const partMeta = {
+      basic: { label: '기본 +1 TIME', cls: 'bg-[#E8F3FF] text-[#1B64DA]', fallbackTopic: '기본 문제' },
+      adv: { label: '심화 +2 TIME', cls: 'bg-amber-100 text-amber-800', fallbackTopic: '심화 문제' },
+      challenge: { label: '도전 5단계 +3 TIME', cls: 'bg-rose-100 text-rose-800', fallbackTopic: '도전 5단계 문제' }
+    };
     const cards = parts
       .map((part) => {
-        const isBasic = part === 'basic';
-        const topic = block.payload?.topics?.[part] || (isBasic ? '기본 문제' : '심화 문제');
+        const meta = partMeta[part] || { label: part, cls: 'bg-[#F2F4F6] text-[#4E5968]', fallbackTopic: part };
+        const topic = block.payload?.topics?.[part] || meta.fallbackTopic;
         const proof = block.payload?.proofs?.[part] || '';
+        const prob = matchingDay?.[part];
+        if (prob?.answerEnc && state.decodedAnswerCache[prob.id] === undefined) {
+          requestDecodedAnswer(prob);
+        }
+        const knownAns = solvedEntry?.inputs?.[part] || (prob?.id ? state.decodedAnswerCache[prob.id] : null);
+        const ansHtml = knownAns
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code">정답: ${escapeHtml(knownAns)}</span>`
+          : '';
         return `
-          <div class="rounded-xl bg-white border border-[#E5E8EB] p-3 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isBasic ? 'bg-[#E8F3FF] text-[#1B64DA]' : 'bg-amber-100 text-amber-800'}">${isBasic ? '기본 +1 TIME' : '심화 +2 TIME'}</span>
+          <div class="rounded-xl bg-white border border-[#E5E8EB] p-3 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${meta.cls}">${meta.label}</span>
               <span class="text-xs font-semibold text-[#191F28]">${escapeHtml(topic)}</span>
+              ${ansHtml}
             </div>
             <span class="text-[10px] font-mono-code text-[#8B95A1] truncate max-w-[130px]" title="${escapeHtml(proof)}">Proof ${escapeHtml(proof.slice(0, 10))}…</span>
           </div>
@@ -611,6 +686,153 @@ function renderActivityCategoryUI() {
   }
 }
 
+const PROBLEM_CARD_META = {
+  basic: {
+    cardId: 'cardBasic',
+    topicId: 'basicTopic',
+    questionId: 'basicQuestion',
+    inputId: 'inputBasic',
+    btnId: 'btnCheckBasic',
+    badgeId: 'basicStatusBadge',
+    boxId: 'basicAnswerBox',
+    rewardKey: 'CORE',
+    minedKey: 'basicMined',
+    solvedCardCls: 'rounded-2xl border border-blue-200 bg-[#F5F9FF] p-4 space-y-3 transition',
+    solvedBadgeCls: 'text-xs font-bold text-[#1B64DA]',
+    solvedBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E8F3FF] text-[#1B64DA] cursor-not-allowed shrink-0',
+    activeBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-[#3182F6] hover:bg-[#1B64DA] text-white transition cursor-pointer shrink-0'
+  },
+  adv: {
+    cardId: 'cardAdv',
+    topicId: 'advTopic',
+    questionId: 'advQuestion',
+    inputId: 'inputAdv',
+    btnId: 'btnCheckAdv',
+    badgeId: 'advStatusBadge',
+    boxId: 'advAnswerBox',
+    rewardKey: 'BOOST',
+    minedKey: 'advMined',
+    solvedCardCls: 'rounded-2xl border border-amber-200 bg-amber-50/40 p-4 space-y-3 transition',
+    solvedBadgeCls: 'text-xs font-bold text-amber-700',
+    solvedBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 cursor-not-allowed shrink-0',
+    activeBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer shrink-0'
+  },
+  challenge: {
+    cardId: 'cardChallenge',
+    topicId: 'challengeTopic',
+    questionId: 'challengeQuestion',
+    inputId: 'inputChallenge',
+    btnId: 'btnCheckChallenge',
+    badgeId: 'challengeStatusBadge',
+    boxId: 'challengeAnswerBox',
+    rewardKey: 'CHALLENGE',
+    minedKey: 'challengeMined',
+    solvedCardCls: 'rounded-2xl border border-rose-200 bg-rose-50/40 p-4 space-y-3 transition',
+    solvedBadgeCls: 'text-xs font-bold text-rose-700',
+    solvedBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-800 cursor-not-allowed shrink-0',
+    activeBtnCls: 'px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer shrink-0'
+  }
+};
+
+function renderProblemPartCard(sid, day, partKey, solvedDay, mined) {
+  const meta = PROBLEM_CARD_META[partKey];
+  const card = document.getElementById(meta.cardId);
+  const prob = day[partKey];
+  if (!prob) {
+    card.classList.add('hidden');
+    return;
+  }
+
+  card.classList.remove('hidden');
+  document.getElementById(meta.topicId).textContent = prob.topic;
+  document.getElementById(meta.questionId).textContent = prob.question;
+
+  const inputEl = document.getElementById(meta.inputId);
+  const btnEl = document.getElementById(meta.btnId);
+  const badgeEl = document.getElementById(meta.badgeId);
+  const boxEl = document.getElementById(meta.boxId);
+  const unit = APP_CONFIG.rewardUnit;
+
+  const isMined = Boolean(mined[meta.minedKey]);
+  const isSolved = Boolean(solvedDay[partKey]);
+  const canInspectAnswer = isMined || isSolved || isPastDay(day) || state.parentUnlocked;
+  if (canInspectAnswer && prob.answerEnc && state.decodedAnswerCache[prob.id] === undefined) {
+    requestDecodedAnswer(prob);
+  }
+
+  const enteredAns = solvedDay?.inputs?.[partKey] ? String(solvedDay.inputs[partKey]).trim() : '';
+  const decodedAns = state.decodedAnswerCache[prob.id] || '';
+  const displayAns = enteredAns || decodedAns;
+
+  if (isMined) {
+    const rewardAmt = APP_CONFIG.tiers[meta.rewardKey]?.reward ?? 0;
+    badgeEl.textContent = `채굴 완료 ✓ (+${rewardAmt} ${unit})`;
+    badgeEl.className = 'text-xs font-bold text-emerald-600';
+    card.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3 transition';
+    inputEl.disabled = true;
+    inputEl.className = 'flex-1 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm font-bold font-mono-code text-emerald-800';
+    inputEl.value = displayAns ? `정답: ${displayAns}` : '블록 기록 완료';
+    btnEl.disabled = true;
+    btnEl.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-700 cursor-not-allowed shrink-0';
+  } else if (isSolved) {
+    badgeEl.textContent = '정답 완료 · 채굴 가능 ✓';
+    badgeEl.className = meta.solvedBadgeCls;
+    card.className = meta.solvedCardCls;
+    inputEl.disabled = true;
+    inputEl.className = 'flex-1 bg-white border border-[#D1D6DB] rounded-xl px-3.5 py-2.5 text-sm font-bold font-mono-code text-[#191F28]';
+    inputEl.value = displayAns ? `정답: ${displayAns}` : '해시 검증 완료';
+    btnEl.disabled = true;
+    btnEl.className = meta.solvedBtnCls;
+  } else {
+    badgeEl.textContent = '미해결';
+    badgeEl.className = 'text-xs font-medium text-[#8B95A1]';
+    card.className = 'rounded-2xl border border-[#E5E8EB] bg-[#F9FAFB] p-4 space-y-3 transition';
+    inputEl.disabled = false;
+    inputEl.className = 'flex-1 bg-white border border-[#D1D6DB] rounded-xl px-3.5 py-2.5 text-sm text-[#191F28] placeholder-[#8B95A1] focus:outline-none focus:ring-2 focus:ring-[#3182F6] focus:border-transparent';
+    inputEl.value = '';
+    btnEl.disabled = false;
+    btnEl.className = meta.activeBtnCls;
+  }
+
+  // Answer disclosure box:
+  // - Solved/mined: show entered/verified answer immediately
+  // - Unsolved past day or Parent Mode unlocked: allow toggling reveal when answerEnc exists
+  // - Today's unsolved problem (when locked): stay completely hidden
+  if ((isMined || isSolved) && displayAns) {
+    const showDiffNote = enteredAns && decodedAns && enteredAns !== decodedAns;
+    boxEl.className = 'flex items-center justify-between gap-2 flex-wrap rounded-xl bg-white/80 border border-emerald-200/80 px-3 py-2 text-xs';
+    boxEl.innerHTML = `
+      <span class="font-semibold text-emerald-700">✓ ${enteredAns ? '내가 입력한 정답' : '확인된 정답'}: <span class="font-mono-code font-bold text-[#191F28]">${escapeHtml(displayAns)}</span></span>
+      ${showDiffNote ? `<span class="text-[11px] text-[#6B7684] font-mono-code">기준 정답: ${escapeHtml(decodedAns)}</span>` : ''}
+    `;
+  } else if (!isMined && !isSolved && (isPastDay(day) || state.parentUnlocked) && prob.answerEnc) {
+    const revealKey = `${sid}:${prob.id}`;
+    const isRevealed = Boolean(state.revealedAnswers[revealKey]);
+    const labelText = isPastDay(day) ? '지난 문제 정답 보기' : '학부모 정답 보기';
+    boxEl.className = 'flex items-center justify-between gap-2 flex-wrap pt-0.5';
+    boxEl.innerHTML = `
+      <button type="button" data-reveal-prob="${escapeHtml(prob.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-[#D1D6DB] text-[#4E5968] hover:bg-[#F2F4F6] cursor-pointer">
+        ${isRevealed ? '정답 숨기기' : `👁️ ${labelText}`}
+      </button>
+      ${
+        isRevealed
+          ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold font-mono-code bg-amber-50 text-amber-800 border border-amber-200">정답: ${escapeHtml(decodedAns || '확인 중...')}</span>`
+          : ''
+      }
+    `;
+    const toggleBtn = boxEl.querySelector('[data-reveal-prob]');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        state.revealedAnswers[revealKey] = !isRevealed;
+        renderProblems();
+      });
+    }
+  } else {
+    boxEl.className = 'hidden';
+    boxEl.innerHTML = '';
+  }
+}
+
 function renderProblems() {
   const sid = state.activeStudent;
   const list = state.problems[sid] || [];
@@ -618,19 +840,20 @@ function renderProblems() {
   const emptyCard = document.getElementById('emptyProblemsCard');
   const cardBasic = document.getElementById('cardBasic');
   const cardAdv = document.getElementById('cardAdv');
+  const cardChallenge = document.getElementById('cardChallenge');
+  const subtitleEl = document.getElementById('mathRewardSubtitle');
 
   if (list.length === 0) {
-    select.innerHTML = '<option value="0">가동 대기 중 (11/21 시작)</option>';
+    select.innerHTML = '<option value="0">가동 대기 중</option>';
     emptyCard.classList.remove('hidden');
     cardBasic.classList.add('hidden');
     cardAdv.classList.add('hidden');
+    cardChallenge.classList.add('hidden');
     renderMiningConsole();
     return;
   }
 
   emptyCard.classList.add('hidden');
-  cardBasic.classList.remove('hidden');
-  cardAdv.classList.remove('hidden');
 
   const dayIdx = Math.min(state.selectedDayIndex[sid] || 0, Math.max(0, list.length - 1));
   state.selectedDayIndex[sid] = dayIdx;
@@ -639,11 +862,15 @@ function renderProblems() {
   list.forEach((p, idx) => {
     const opt = document.createElement('option');
     opt.value = String(idx);
-    const mined = getMinedPartsForDay(state.chains[sid], p.id);
+    const mined = getMinedPartsForDay(state.chains[sid], p.id, p);
+    const dayEarned =
+      (mined.basicMined ? 1 : 0) +
+      (mined.advMined ? 2 : 0) +
+      (mined.challengeMined ? 3 : 0);
+    const dayMax = p.challenge ? 6 : 3;
     let tag = '';
-    if (mined.allMined) tag = ' · 완료(3T)';
-    else if (mined.advMined) tag = ' · 심화완료(2T)';
-    else if (mined.basicMined) tag = ' · 기본완료(1T)';
+    if (mined.allMined) tag = ` · 완료(${dayMax}T)`;
+    else if (dayEarned > 0) tag = ` · 진행(${dayEarned}/${dayMax}T)`;
     opt.textContent = `${p.label}${tag}`;
     if (idx === dayIdx) opt.selected = true;
     select.appendChild(opt);
@@ -652,74 +879,17 @@ function renderProblems() {
   const day = list[dayIdx];
   if (!day) return;
 
-  const solvedDay = state.solved[sid][day.id] || { basic: false, adv: false };
-  const mined = getMinedPartsForDay(state.chains[sid], day.id);
-  const unit = APP_CONFIG.rewardUnit;
-
-  // Basic
-  document.getElementById('basicTopic').textContent = day.basic.topic;
-  document.getElementById('basicQuestion').textContent = day.basic.question;
-  const inputBasic = document.getElementById('inputBasic');
-  const btnBasic = document.getElementById('btnCheckBasic');
-  const badgeBasic = document.getElementById('basicStatusBadge');
-
-  if (mined.basicMined) {
-    badgeBasic.textContent = `채굴 완료 ✓ (+${APP_CONFIG.tiers.CORE.reward} ${unit})`;
-    badgeBasic.className = 'text-xs font-bold text-emerald-600';
-    cardBasic.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3 transition';
-    inputBasic.disabled = true;
-    inputBasic.value = '블록 기록 완료';
-    btnBasic.disabled = true;
-    btnBasic.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-700 cursor-not-allowed shrink-0';
-  } else if (solvedDay.basic) {
-    badgeBasic.textContent = '정답 완료 · 채굴 가능 ✓';
-    badgeBasic.className = 'text-xs font-bold text-[#1B64DA]';
-    cardBasic.className = 'rounded-2xl border border-blue-200 bg-[#F5F9FF] p-4 space-y-3 transition';
-    inputBasic.disabled = true;
-    inputBasic.value = '해시 검증 완료';
-    btnBasic.disabled = true;
-    btnBasic.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-[#E8F3FF] text-[#1B64DA] cursor-not-allowed shrink-0';
-  } else {
-    badgeBasic.textContent = '미해결';
-    badgeBasic.className = 'text-xs font-medium text-[#8B95A1]';
-    cardBasic.className = 'rounded-2xl border border-[#E5E8EB] bg-[#F9FAFB] p-4 space-y-3 transition';
-    inputBasic.disabled = false;
-    inputBasic.value = '';
-    btnBasic.disabled = false;
-    btnBasic.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-[#3182F6] hover:bg-[#1B64DA] text-white transition cursor-pointer shrink-0';
+  if (subtitleEl) {
+    subtitleEl.innerHTML = day.challenge
+      ? '기본 <strong class="text-[#3182F6]">+1</strong> · 심화 <strong class="text-amber-600">+2</strong> · 도전 5단계 <strong class="text-rose-600">+3 TIME</strong>'
+      : '기본 <strong class="text-[#3182F6]">+1 TIME</strong>, 심화 <strong class="text-amber-600">+2 TIME</strong> · 맞히면 바로 채굴해요';
   }
 
-  // Advanced
-  document.getElementById('advTopic').textContent = day.adv.topic;
-  document.getElementById('advQuestion').textContent = day.adv.question;
-  const inputAdv = document.getElementById('inputAdv');
-  const btnAdv = document.getElementById('btnCheckAdv');
-  const badgeAdv = document.getElementById('advStatusBadge');
+  const solvedDay = state.solved[sid][day.id] || { basic: false, adv: false };
+  const mined = getMinedPartsForDay(state.chains[sid], day.id, day);
 
-  if (mined.advMined) {
-    badgeAdv.textContent = `채굴 완료 ✓ (+${APP_CONFIG.tiers.BOOST.reward} ${unit})`;
-    badgeAdv.className = 'text-xs font-bold text-emerald-600';
-    cardAdv.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3 transition';
-    inputAdv.disabled = true;
-    inputAdv.value = '블록 기록 완료';
-    btnAdv.disabled = true;
-    btnAdv.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-700 cursor-not-allowed shrink-0';
-  } else if (solvedDay.adv) {
-    badgeAdv.textContent = '정답 완료 · 채굴 가능 ✓';
-    badgeAdv.className = 'text-xs font-bold text-amber-700';
-    cardAdv.className = 'rounded-2xl border border-amber-200 bg-amber-50/40 p-4 space-y-3 transition';
-    inputAdv.disabled = true;
-    inputAdv.value = '해시 검증 완료';
-    btnAdv.disabled = true;
-    btnAdv.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 cursor-not-allowed shrink-0';
-  } else {
-    badgeAdv.textContent = '미해결';
-    badgeAdv.className = 'text-xs font-medium text-[#8B95A1]';
-    cardAdv.className = 'rounded-2xl border border-[#E5E8EB] bg-[#F9FAFB] p-4 space-y-3 transition';
-    inputAdv.disabled = false;
-    inputAdv.value = '';
-    btnAdv.disabled = false;
-    btnAdv.className = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer shrink-0';
+  for (const partKey of MATH_PART_KEYS) {
+    renderProblemPartCard(sid, day, partKey, solvedDay, mined);
   }
 
   renderMiningConsole();
@@ -734,41 +904,49 @@ function renderMiningConsole() {
   const miningBox = document.getElementById('miningBox');
   miningBox.classList.remove('mining-glow');
 
-  const { mined, pending } = getPendingMathForActiveDay(sid);
-  if (mined.allMined) {
+  const { day, mined, pending } = getPendingMathForActiveDay(sid);
+  const maxDayReward = day?.challenge ? 6 : 3;
+  const remainingParts = [];
+  if (day?.basic && !mined.basicMined && !pending.parts.includes('basic')) remainingParts.push('기본(+1)');
+  if (day?.adv && !mined.advMined && !pending.parts.includes('adv')) remainingParts.push('심화(+2)');
+  if (day?.challenge && !mined.challengeMined && !pending.parts.includes('challenge')) remainingParts.push('도전(+3)');
+
+  if (day && mined.allMined) {
     btnMine.disabled = true;
     btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed';
-    btnMineText.textContent = `오늘 미션 올클리어 완료! (+${APP_CONFIG.tiers.MASTER.reward} ${unit})`;
+    btnMineText.textContent = `오늘 미션 올클리어 완료! (+${maxDayReward} ${unit})`;
     tierLabel.textContent = '최고 보상 달성 👑';
     tierLabel.className = 'text-xs font-bold text-emerald-700';
   } else if (pending.canMine) {
-    const tierMeta = APP_CONFIG.tiers[pending.tier];
+    const tierMeta = APP_CONFIG.tiers[pending.tier] || { label: '수학 미션' };
     btnMine.disabled = state.isMining;
     if (pending.tier === 'MASTER') {
       btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/20';
-      tierLabel.textContent = '기본+심화 모두 정답! 최고 보상';
+      tierLabel.textContent = `전체 문제 해결! 올클리어 (+${pending.rewardAmount} ${unit})`;
       tierLabel.className = 'text-xs font-bold text-amber-700';
+    } else if (pending.tier === 'CHALLENGE') {
+      btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-500/20';
+      tierLabel.textContent = remainingParts.length ? `도전 5단계 해결! 남은 문제: ${remainingParts.join(', ')}` : '도전 5단계 돌파 완료!';
+      tierLabel.className = 'text-xs font-bold text-rose-700';
+    } else if (pending.tier === 'COMBO') {
+      btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-purple-600 hover:bg-purple-700 text-white shadow-md shadow-purple-500/20';
+      tierLabel.textContent = remainingParts.length ? `연속 해결! 남은 문제: ${remainingParts.join(', ')}` : '연속 돌파 완료!';
+      tierLabel.className = 'text-xs font-bold text-purple-700';
     } else if (pending.tier === 'BOOST') {
       btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20';
-      tierLabel.textContent = mined.basicMined ? '심화까지 해결! 추가 +2 TIME' : '심화 정답! 기본도 풀면 한 번에 +3 TIME';
+      tierLabel.textContent = remainingParts.length ? `심화 정답! 남은 문제: ${remainingParts.join(', ')}` : '심화까지 해결!';
       tierLabel.className = 'text-xs font-bold text-violet-700';
     } else {
       btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-[#3182F6] hover:bg-[#1B64DA] text-white shadow-md shadow-blue-500/20';
-      tierLabel.textContent = mined.advMined ? '기본까지 해결! 추가 +1 TIME' : '기본 정답! 심화도 풀면 한 번에 +3 TIME';
+      tierLabel.textContent = remainingParts.length ? `기본 정답! 남은 문제: ${remainingParts.join(', ')}` : '기본 문제 해결!';
       tierLabel.className = 'text-xs font-bold text-[#1B64DA]';
     }
     btnMineText.textContent = `${tierMeta.label} 블록 채굴하기 (+${pending.rewardAmount} ${unit})`;
-  } else if (mined.basicMined) {
+  } else if (mined.basicMined || mined.advMined || mined.challengeMined) {
     btnMine.disabled = true;
     btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-[#F2F4F6] text-[#6B7684] cursor-not-allowed';
-    btnMineText.textContent = `기본 채굴 완료 · 심화 풀면 +${APP_CONFIG.tiers.BOOST.reward} ${unit} 추가`;
-    tierLabel.textContent = '심화 문제 도전 대기';
-    tierLabel.className = 'text-xs font-medium text-[#6B7684]';
-  } else if (mined.advMined) {
-    btnMine.disabled = true;
-    btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-[#F2F4F6] text-[#6B7684] cursor-not-allowed';
-    btnMineText.textContent = `심화 채굴 완료 · 기본 풀면 +${APP_CONFIG.tiers.CORE.reward} ${unit} 추가`;
-    tierLabel.textContent = '기본 문제 도전 대기';
+    btnMineText.textContent = `일부 채굴 완료 · ${remainingParts.join(', ')} 풀면 추가 보상!`;
+    tierLabel.textContent = '남은 문제 도전 대기';
     tierLabel.className = 'text-xs font-medium text-[#6B7684]';
   } else {
     btnMine.disabled = true;
@@ -909,16 +1087,17 @@ async function handleCheckAnswer(kind) {
   const sid = state.activeStudent;
   const list = state.problems[sid] || [];
   const day = list[state.selectedDayIndex[sid]];
-  if (!day) return;
+  if (!day || !day[kind]) return;
 
-  const inputEl = document.getElementById(kind === 'basic' ? 'inputBasic' : 'inputAdv');
+  const meta = PROBLEM_CARD_META[kind];
+  const inputEl = document.getElementById(meta.inputId);
   const raw = inputEl.value;
   if (!raw.trim()) {
     showToast('정답을 입력해 주세요!', 'error');
     return;
   }
 
-  const prob = kind === 'basic' ? day.basic : day.adv;
+  const prob = day[kind];
   const ok = await verifyAnswer(prob, raw, APP_CONFIG.protocol.answerSalt);
 
   if (ok) {
@@ -926,16 +1105,23 @@ async function handleCheckAnswer(kind) {
       state.solved[sid][day.id] = { basic: false, adv: false };
     }
     state.solved[sid][day.id][kind] = true;
+    if (!state.solved[sid][day.id].inputs) {
+      state.solved[sid][day.id].inputs = {};
+    }
+    state.solved[sid][day.id].inputs[kind] = raw.trim();
     saveState();
     renderAll();
 
-    const rewardVal = kind === 'basic' ? APP_CONFIG.tiers.CORE.reward : APP_CONFIG.tiers.BOOST.reward;
+    const rewardVal = APP_CONFIG.tiers[meta.rewardKey]?.reward ?? 0;
+    const partName = kind === 'basic' ? '기본' : kind === 'adv' ? '심화' : '도전 5단계';
     showToast(
-      kind === 'basic'
-        ? `정답이에요! 기본 +${rewardVal} ${APP_CONFIG.rewardUnit} 바로 채굴할 수 있어요`
-        : `정답이에요! 심화 +${rewardVal} ${APP_CONFIG.rewardUnit} 바로 채굴할 수 있어요`,
+      `정답이에요! ${partName} +${rewardVal} ${APP_CONFIG.rewardUnit} 바로 채굴할 수 있어요`,
       'success'
     );
+
+    if (APP_CONFIG.cloud?.enabled) {
+      syncWithCloud({ silent: true, announceAnchor: false });
+    }
   } else {
     showToast('아쉽네요! 한 번 더 차근차근 계산해 볼까요?', 'error');
     inputEl.focus();
@@ -1271,6 +1457,11 @@ function bindEvents() {
     handleCheckAnswer('adv');
   });
 
+  document.getElementById('formChallenge').addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleCheckAnswer('challenge');
+  });
+
   document.getElementById('btnMine').addEventListener('click', handleMathMine);
   document.getElementById('btnVerifyChain').addEventListener('click', handleVerifyChain);
 
@@ -1279,6 +1470,7 @@ function bindEvents() {
     if (state.parentUnlocked) {
       state.parentUnlocked = false;
       renderHeaderMeta();
+      renderProblems();
       showToast('학부모 모드를 잠갔습니다.', 'info');
     } else {
       document.getElementById('inputParentPin').value = '';
@@ -1295,6 +1487,7 @@ function bindEvents() {
       state.parentUnlocked = true;
       closeModal('modalPin');
       renderHeaderMeta();
+      renderProblems();
       showToast('학부모 관리 도구가 열렸습니다.', 'success');
     } else {
       showToast('PIN이 일치하지 않습니다.', 'error');
@@ -1316,20 +1509,50 @@ function bindEvents() {
     const advTopic = document.getElementById('addAdvTopic').value.trim();
     const advQ = document.getElementById('addAdvQ').value.trim();
     const advA = document.getElementById('addAdvA').value.trim();
+    const challengeTopic = document.getElementById('addChallengeTopic').value.trim();
+    const challengeQ = document.getElementById('addChallengeQ').value.trim();
+    const challengeA = document.getElementById('addChallengeA').value.trim();
+
+    if ((challengeQ && !challengeA) || (!challengeQ && challengeA)) {
+      showToast('도전 5단계 문제는 문제 내용과 정답을 모두 입력하거나 둘 다 비워두세요.', 'error');
+      return;
+    }
 
     const uid = `custom-${Date.now()}`;
     const basicId = `${uid}-basic`;
     const advId = `${uid}-adv`;
 
-    const basicHash = await hashAnswer(basicId, basicA, APP_CONFIG.protocol.answerSalt);
-    const advHash = await hashAnswer(advId, advA, APP_CONFIG.protocol.answerSalt);
-
-    state.problems[student].unshift({
+    const newEntry = {
       id: uid,
       label,
-      basic: { id: basicId, topic: basicTopic, question: basicQ, answerHash: basicHash },
-      adv: { id: advId, topic: advTopic, question: advQ, answerHash: advHash }
-    });
+      basic: {
+        id: basicId,
+        topic: basicTopic,
+        question: basicQ,
+        answerHash: await hashAnswer(basicId, basicA, APP_CONFIG.protocol.answerSalt),
+        answerEnc: await encryptAnswer(basicId, basicA, APP_CONFIG.protocol.answerSalt)
+      },
+      adv: {
+        id: advId,
+        topic: advTopic,
+        question: advQ,
+        answerHash: await hashAnswer(advId, advA, APP_CONFIG.protocol.answerSalt),
+        answerEnc: await encryptAnswer(advId, advA, APP_CONFIG.protocol.answerSalt)
+      }
+    };
+
+    if (challengeQ && challengeA) {
+      const challengeId = `${uid}-challenge`;
+      newEntry.challenge = {
+        id: challengeId,
+        topic: challengeTopic || '도전 문제 · 5등급',
+        question: challengeQ,
+        answerHash: await hashAnswer(challengeId, challengeA, APP_CONFIG.protocol.answerSalt),
+        answerEnc: await encryptAnswer(challengeId, challengeA, APP_CONFIG.protocol.answerSalt)
+      };
+    }
+
+    state.problems[student].unshift(newEntry);
     state.activeStudent = student;
     state.selectedDayIndex[student] = 0;
     saveState();
@@ -1348,33 +1571,43 @@ function bindEvents() {
     const sample = {
       jihoon: [
         {
-          id: 'jh-2026-11-20',
-          label: '2026-11-20 (예시)',
+          id: 'jh-2026-12-04',
+          label: '2026-12-04 (예시)',
           basic: {
-            topic: '소수의 나눗셈 · 3등급',
-            question: '12.6 ÷ 0.3 의 값은 얼마인가요? (숫자만 입력)',
-            answer: '42'
+            topic: '일차함수와 주식 수익 · 3등급',
+            question: '기준가 12000원인 모의 주식이 하루에 500원씩 오를 때 6일 뒤 가격은 얼마인가요? (숫자만 입력)',
+            answer: '15000'
           },
           adv: {
-            topic: '비례식 · 4등급',
-            question: '3 : 5 = 21 : □ 일 때, □ 안에 알맞은 수는 무엇인가요?',
-            answer: '35'
+            topic: '도형의 닮음과 마인크래프트 · 4등급',
+            question: '닮음비가 2:3인 두 성의 겉넓이 합이 65일 때 작은 성의 겉넓이는 얼마인가요? (숫자만 입력)',
+            answer: '20'
+          },
+          challenge: {
+            topic: '양자·보안 암호 추론 · 5등급',
+            question: '서로 다른 두 소수의 곱 N이 100 이상 120 이하이고 두 소수의 차가 4일 때 N은 얼마인가요? (숫자만 입력)',
+            answer: '117'
           }
         }
       ],
       leehyun: [
         {
-          id: 'lh-2026-11-20',
-          label: '2026-11-20 (예시)',
+          id: 'lh-2026-12-04',
+          label: '2026-12-04 (예시)',
           basic: {
-            topic: '세 자리 수 덧셈 · 3등급',
+            topic: '로블록스 좌표와 덧셈 · 3.5등급',
             question: '385 + 247 의 값은 얼마인가요? (숫자만 입력)',
             answer: '632'
           },
           adv: {
-            topic: '길이와 거리 · 4등급',
+            topic: '우주 거리 비례 · 4.5등급',
             question: '1km 400m 는 모두 몇 m 인가요? (숫자만 입력)',
             answer: '1400'
+          },
+          challenge: {
+            topic: 'AI 패턴 퍼즐 · 5등급',
+            question: '규칙 1, 1, 2, 3, 5, 8, □ 에서 □에 들어갈 수는 무엇인가요? (숫자만 입력)',
+            answer: '13'
           }
         }
       ]

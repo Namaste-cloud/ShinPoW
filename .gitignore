@@ -4,4 +4,6 @@ node_modules/
 .env
 .env.*
 *.log
+.wrangler/
+worker/.wrangler/
 

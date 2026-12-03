@@ -21,52 +21,59 @@ A specialized skill for generating engaging daily math problems and clear, educa
 - When the user asks for curriculum-aligned, advance-learning, Olympiad, STEAM/interdisciplinary, or logic-based math exercises for elementary grades.
 - When the user asks to register/publish generated problems directly into ShinPoW (`data/problems.json`).
 
-## Target Students and Open-Ended Curriculum Scope
+## Target Students and Autonomous Domain Expansion
 
-Do NOT restrict problem generation to a fixed set of 6 domains. Draw freely and creatively across pure mathematics, Olympiad/creative thinking, and interdisciplinary STEAM fields (physics, robotics, astronomy, art, finance, coding, etc.) tailored to each child's level and interests:
+Do **NOT** restrict problem generation to any fixed list of subjects. **Proactively invent, combine, and expand mathematical & interdisciplinary domains on your own every day** without waiting for user instructions. Draw vividly across pure mathematics, Olympiad/KMO reasoning, and cutting-edge real-world & futuristic contexts tailored to each child's level and imagination:
 
-### 신지훈 (초등학교 6학년 — 초등 전 과정 마스터 + 중등 심화/KMO·영재원·STEAM 융합)
+### Rich Interdisciplinary Vocabulary & Theme Palette (자율 확장 · 다채로운 소재)
+Rotate creatively so consecutive days feel completely fresh and exciting. Actively weave concepts & vocabulary from:
+- **우주·천체물리·항공**: 궤도 역학, 라그랑주점, 다단 로켓 연료비, 위성 통신 지연(광속), 화성 기지 산소/물 순환, 외계 행성 공전 주기, 중력 렌즈, 망원경 배율
+- **금융시장·경제·주식·투자**: 주식/ETF 가격 변동률과 복리 수익, 포트폴리오 분산 비율, 평균 매입 단가(물타기/분할 매수), 수요·공급 곡선 교점(균형 가격), 환율 차익, 리스크 대비 기댓값, 인플레이션과 실질 구매력
+- **양자컴퓨팅·현대물리**: 큐비트(Qubit)의 0과 1 중첩 확률, 양자 게이트 연산·간섭, 양자 암호 키 분배(BB84 원리), 광자 에너지 준위 도약, 반도체 나노 공정 수율, 전자 회로·센서 신호
+- **사이버보안·암호·블록체인**: RSA 소인수분해 비밀키, 해시 충돌(비둘기집 원리), 시저/아핀/XOR 암호 해독, 2FA 일회용 비밀번호(OTP) 주기, PoW 논스 탐색·머클 트리 검증
+- **인공지능(AI)·데이터·로보틱스**: 신경망 뉴런의 가중치 합(선형결합), 손실함수(Loss) 감소 추론, LLM 토큰 예측 확률, 학습 데이터 비율 최적화, 자율주행 라이다(LiDAR) 거리·각도, 기어비·드론 궤적
+- **게임·메타버스(마인크래프트·로블록스 등)**: 마인크래프트 레드스톤 중계기(틱 지연)·오버월드↔네더 8:1 포탈 좌표 변환·청크(16×16) 자원 분포·인챈트 확률, 로블록스 스튜디오 3D 좌표/점프 포물선·로벅스(Robux) 아이템 경제·팀 밸런스 매칭, 체스/보드게임 필승 전략
+- **미래과학·일상 융합(스스로 계속 확장)**: 유전자 염기서열(DNA) 조합, 신재생 마이크로그리드 발전 효율, 야구/축구 세이버메트릭스(타율·OPS·승률), 건축 트러스 구조, 3D 프린팅 적층 부피, 음악 화음 진동수 비 등 필요하다고 판단되는 새 분야를 스스로 개척하세요.
 
-- **수론 및 정수론 심화**: 분수·소수 혼합 연산, 약수와 배수, 소인수분해, 최대공약수·최소공배수 문장제 활용, 유클리드 호제법 기초, 약수의 개수와 총합, 끝자리 수(일의 자리·0의 개수) 추론, 정수와 유리수, 거듭제곱, 진법 및 모듈러(나머지) 연산 기초.
-- **대수, 방정식 및 금융 수학**: 비와 비율, 비례식과 비례배분, 다항식 연산 및 곱셈 공식 입문, 일차방정식·연립방정식·일차부등식 활용(속력·농도·일·과부족·실생활 최대/최소 최적화), 비율·할인·원가·정가·이자 계산.
-- **함수와 해석**: 정비례와 반비례, 좌표평면과 그래프 해석, 일차함수($y=ax+b$)의 기울기와 절편 이해, 두 직선의 교점과 연립방정식의 관계, 속력-시간-거리 그래프 해석, 수열 및 계차·군수열의 규칙 찾기.
-- **평면도형 및 기하 심화**: 원의 넓이, 원주각과 중심각 기초, 다각형의 성질, 평행선과 각, 삼각형·사각형의 합동과 닮음(닮음비를 이용한 길이·넓이 비), 삼각형의 오심(외심·내심·무게중심) 직관적 이해, 피타고라스 정리 입문, 등적변형, 테셀레이션.
-- **입체기하, 공간지각 및 위상**: 각기둥/각뿔, 원기둥/원뿔/구, 쌓기나무와 입체 단면 추론, 겨냥도와 전개도, 회전체 및 다각도 투영(정사영 기초), 오일러의 다면체 정리($v - e + f = 2$), 정다면체와 준정다면체 성질, 입체도형의 최단 거리(전개도 활용), 한붓그리기(오일러 경로).
-- **창의사고력 및 이산수학·게임이론**: 발상의 전환이 필요한 영재원·KMO 입문형 퍼즐, 비둘기집 원리, 경우의 수(합의 법칙·곱의 법칙), 순열·조합 기초, 확률 및 여사건 활용, 기댓값 기초, 집합 기초, 전략 게임(필승 전략 찾기, 님 게임 등).
-- **로보틱스·코딩 알고리즘 수학**: 센서 거리·각도 제어 연산, 모터 회전수·기어비·바퀴 둘레 기반 주행 거리 계산, 좌표계 이동 및 회전 변환 기초, 조건 분기·반복 루프 횟수 계산, 이진 탐색·정렬 원리 및 최적화 경로 탐색.
-- **물리학 연계 수학**: 등속 운동·평균 속력·상대 속도, 지레의 원리와 돌림힘(모멘트) 평형, 도르래와 일의 원리, 밀도·부피·질량 관계, 빛의 반사각·입사각과 기하학적 경로, 전기 회로(직렬·병렬 저항 비례) 기초.
+### 신지훈 (초등학교 6학년 — 중2 전 과정 + 중3-1 입문 · KMO/영재원 · 첨단 융합, 한 학기 이상 심화 선행)
 
-### 신이현 (초등학교 3학년 — 초3~초5 핵심 + 창의사고력·방정식 기초·STEAM 융합)
+- **중2-1 대수·식·부등식·연립방정식**: 유리수와 순환소수(분수 변환·순환마디 주기), 지수법칙과 단항·다항식 연산, 일차부등식 및 연립일차방정식의 고급 활용(금융 포트폴리오·농도/합금·상대속력·최적 자원 배분).
+- **중2-1~중3-1 함수와 좌표해석**: 일차함수($y=ax+b$) 기울기·절편·연립방정식 교점(수요·공급 균형점, AI 경사하강 직선 근사, 드론/위성 궤도), 도형의 넓이 분할, 간단한 이차식·포물선($y=ax^2$) 궤적 직관 입문.
+- **중2-2 기하 핵심 (삼각형·사각형·닮음·피타고라스)**: 이등변삼각형과 직각삼각형 합동, 삼각형의 외심·내심·무게중심(넓이 6등분·중선 정리 직관), 평행사변형·마름모·등변사다리꼴 성질, **도형의 닮음**(평행선 선분비, 닮음비 $k$에 따른 넓이비 $k^2$·부피비 $k^3$, 축척/로블록스 3D 모델 스케일링), **피타고라스 정리**와 최단 거리(전개도·좌표 두 점 거리).
+- **중2-2~중3-1 수론·제곱근·인수분해 입문**: 제곱근과 무리수 크기 비교, 곱셈 공식($(a\pm b)^2$, 합차 공식)과 인수분해 기초를 활용한 수 계산 트릭, 소인수분해·유클리드 호제법·오일러 파이 감각·모듈러(나머지) 연산 암호학.
+- **중2-2 확률·이산수학·게임이론**: 합의 법칙·곱의 법칙, 최단 경로·순열·조합, 여사건·조건부 직관 확률(AI 토큰·양자 측정·게임 드롭률), 기댓값(투자·전략 게임), 비둘기집 원리, 필승 전략(님 게임·불변량).
 
-- **수와 연산 및 수 퍼즐**: 세 자리~큰 수의 사칙연산과 어림·유효숫자 감각, 자연수의 혼합 계산, 약수와 배수 기초, 단위분수와 진분수·가분수·대분수 변환, 분수·소수의 개념과 덧셈·뺄셈, 복면산·벌레먹은셈, 마방진·스도쿠·카쿠로 등 수 퍼즐.
-- **방정식 기초 및 대수·규칙성**: 미지수($\square$, $x$)를 사용한 등식 세우기, 양팔저울의 평형을 이용한 방정식 원리 이해, 거꾸로 풀기, 규칙과 대응(표·식 만들기), 도형·수 배열의 패턴 추론, 피보나치 수열과 파스칼의 삼각형 기초.
-- **코딩·로보틱스 논리 수학**: 반복 알고리즘과 조건문(만약 ~라면) 논리 퍼즐, 로봇 이동 명령(전진·회전 각도) 경로 추론, 암호 해독(치환 암호·시저 암호 기초).
-- **측정과 비례 감각**: 길이, 시간, 들이, 무게의 단위 환산과 복합 연산, 시계 각도 및 달력 계산, 속력(빠르기)의 직관적 비교, 축척과 지도 거리 계산, 톱니바퀴의 회전수(반비례 기초).
-- **평면도형 및 예술·미술 수학**: 선분·반직선·직선, 각도와 삼각형·사각형의 성질, 다각형의 대각선 개수와 내각의 합, 원의 구성 요소, 도형의 이동(밀기·뒤집기·돌리기), 선대칭도형과 점대칭도형, 황금비와 비례 감각, 프랙탈 패턴 기초, 테셀레이션(에셔 스타일 쪽매맞춤), 원근법과 투시 도형, 색채 혼합 비율.
-- **입체도형과 공간지각**: 직육면체와 정육면체의 기초, 쌓기나무 개수 세기, 위·앞·옆에서 본 모양 추론, 전개도를 접었을 때 마주 보는 면과 겹치는 꼭짓점 찾기, 거울에 비친 모양 추론, 종이접기 후 구멍 뚫기(대칭 추론).
-- **물리학 연계 수학**: 무게중심과 균형 잡기, 경사면과 굴러가는 거리 비교, 용수철 늘어난 길이(비례 기초), 소리의 속도와 메아리 시간 계산, 거울의 반사와 빛의 직진 경로.
-- **천문학 연계 수학**: 지구·달·태양의 크기와 거리 비례 감각, 행성 공전 주기와 최소공배수(행성 정렬 주기), 달의 위상 변화 주기(음력과 보름달 계산), 별자리 각도와 방위각, 빛의 속도와 광년 거리 감각, 시간대와 시차 계산.
-- **자료, 경우의 수 및 논리 추론**: 표와 그래프(줄기와 잎 그림·꺾은선그래프) 해석, 평균 기초, 수형도를 이용한 경우의 수, 벤다이어그램 기초, 서랍 원리(비둘기집 원리 기초), 조건표(논리 그리드)를 이용한 참·거짓 논리 추론.
+### 신이현 (초등학교 3학년 — 초3~초5 핵심 + 창의사고력·방정식 기초·STEAM/메타버스 융합)
 
-## 5-Level Difficulty System
+- **수와 연산 및 수 퍼즐**: 큰 수의 사칙연산과 어림 감각, 혼합 계산, 약수·배수 기초, 분수·소수의 덧셈·뺄셈 및 크기 비교, 복면산·벌레먹은셈, 마방진·스도쿠·논리 숫자 퍼즐.
+- **방정식 기초·규칙성·주식/경제 감각**: 미지수($\square$, $x$) 등식, 양팔저울 평형, 거꾸로 풀기, 표와 규칙 대응, 피보나치/파스칼 수열, 용돈·로벅스·간단한 모의 주식 가격 등락 비교 계산.
+- **코딩·AI·보안·게임 논리 수학**: 반복·조건문(만약 ~라면) 알고리즘 퍼즐, 마인크래프트 블록 개수/포탈 8배 좌표/레드스톤 신호 타이밍, 로블록스 점프 발판 규칙, AI 분류 규칙 찾기, 시저 암호·모스/이진수 암호 해독.
+- **측정과 비례 감각**: 길이·시간·들이·무게 환산, 시계 각도와 달력, 속력 비교, 지도 축척, 톱니바퀴 회전수.
+- **평면·입체도형 및 우주·양자·예술 수학**: 각도와 다각형 내각의 합, 선대칭·점대칭, 테셀레이션, 쌓기나무 개수·투영도(위/앞/옆), 전개도 마주보는 면 찾기, 거울 대칭·종이접기, 행성 공전 주기(최소공배수), 빛의 반사와 광년 감각, 양자 상자(확률 카드) 직관 퍼즐, 경우의 수(수형도·비둘기집 원리·참거짓 논리 그리드).
 
-Default difficulty is **Level 3 (3등급)** unless specified otherwise. Decimal increments such as Level 4.5, 5.5, or 6.5 are supported when fine-tuning difficulty.
+## Daily 3-Problem Structure & 5-Level Difficulty System
 
-- **Level 1 (기초/개념)**: 해당 학년 교과 기본 개념 및 연산 확인 문제.
-- **Level 2 (표준/응용)**: 해당 학년 교과서 및 익힘책 표준 응용 문제.
-- **Level 3 (심화/선행 기초 — 기본값)**: 해당 학년 중상급 심화 문제 또는 1–2학년 위 선행 개념의 중하급 입문 문제.
-- **Level 4 (상위 심화)**: 해당 학년 고난도 사고력 문제 또는 1–2학년 위 선행 중급 응용 문제.
-- **Level 5 (최고난도/경시)**: 수학 올림피아드 및 경시대회 입문 수준의 창의 사고력 문제.
+Default daily set for **ShinPoW** consists of **3 problems per student**:
+1. **기본 (`basic`)** — Default Level 3 (지훈: `3`, 이현: `3.5`), **+1 TIME**
+2. **심화 (`adv`)** — Default Level 4 (지훈: `4`, 이현: `4.5`), **+2 TIME**
+3. **도전 (`challenge`)** — **Fixed Level 5 (5단계 최고난도)**, **+3 TIME** (하루 최대 `1+2+3 = 6 TIME`)
+
+Difficulty scale reference:
+- **Level 1 (기초/개념)**: 해당 학년 교과 기본 개념 및 연산 확인.
+- **Level 2 (표준/응용)**: 교과서·익힘책 표준 응용.
+- **Level 3 (심화/선행 기초)**: 중상급 심화 또는 1~2학년 선행 개념 입문.
+- **Level 4 (상위 심화)**: 고난도 복합 추론·융합 사고력 문제.
+- **Level 5 (최고난도/영재원·KMO 도전)**: 다단계 발상 전환, 불변량/전략 최적화, 첨단 STEAM 융합, 경시대회 입문 수준의 진짜 도전 문제 (계산 노가다가 아닌 번뜩이는 통찰이 핵심).
 
 ## Workflow
 
 ### 1. Problem Generation
 
 1. **Identify Student and Grade**: Check whether the request is for Jihoon (초6), Leehyun (초3), or both.
-2. **Set Difficulty Level**: Use Level 3 by default (for ShinPoW daily sets: Basic = Level 3 / +1 TIME, Adv = Level 4 / +2 TIME unless the user requests different levels).
-3. **Select Diverse Topics Freely**: Draw broadly and unpredictably across pure math, creative problem-solving, and interdisciplinary themes (physics, robotics, astronomy, art, logic, etc.) without limiting rotation to a rigid 6-category loop.
+2. **Set Difficulty Level**: Use Level 3 by default (for ShinPoW daily sets: Basic = Level 3 / +1 TIME, Adv = Level 4 / +2 TIME, Challenge = Level 5 / +3 TIME unless the user requests different levels).
+3. **Select Diverse Topics Freely & Autonomously**: Draw broadly and unpredictably across pure math, creative problem-solving, and evolving modern domains (space, stock/finance markets, quantum computing, cybersecurity/cryptography, AI/ML, Minecraft/Roblox game mechanics, robotics, biotech, etc.) — proactively invent new domains on your own.
 4. **Craft Engaging Context**:
-   - Incorporate relatable storytelling scenarios (everyday life, science/astronomy, robotics, art/design, games, exploration).
+   - Incorporate vivid storytelling scenarios and varied vocabulary across futuristic tech, finance, games, space, science, and daily life.
    - Keep calculations clean and focused on logical reasoning rather than tedious arithmetic.
    - Ensure every problem has a clean, unambiguous final answer (integer, decimal, or reduced fraction like `3/8`) and include input guidance like `(숫자만 입력)` or `(예: 3/8 형태로 입력)` when generating for ShinPoW.
 5. **Output Format (Normal Mode)**:

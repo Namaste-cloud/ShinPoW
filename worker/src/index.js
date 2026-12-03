@@ -98,10 +98,20 @@ function mergeSolvedMaps(a = {}, b = {}) {
   for (const sid of ['jihoon', 'leehyun']) {
     const keys = new Set([...Object.keys(a[sid] || {}), ...Object.keys(b[sid] || {})]);
     for (const dayId of keys) {
-      out[sid][dayId] = {
-        basic: Boolean(a[sid]?.[dayId]?.basic || b[sid]?.[dayId]?.basic),
-        adv: Boolean(a[sid]?.[dayId]?.adv || b[sid]?.[dayId]?.adv)
+      const sa = a[sid]?.[dayId] || {};
+      const sb = b[sid]?.[dayId] || {};
+      const mergedInputs = { ...(sa.inputs || {}), ...(sb.inputs || {}) };
+      const entry = {
+        basic: Boolean(sa.basic || sb.basic),
+        adv: Boolean(sa.adv || sb.adv)
       };
+      if (sa.challenge || sb.challenge) {
+        entry.challenge = true;
+      }
+      if (Object.keys(mergedInputs).length > 0) {
+        entry.inputs = mergedInputs;
+      }
+      out[sid][dayId] = entry;
     }
   }
   return out;

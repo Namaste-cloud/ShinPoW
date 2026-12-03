@@ -37,14 +37,16 @@ export const APP_CONFIG = {
 
   /**
    * 보상 단위 및 블록 등급 체계
-   * 수학 누적형: 기본(+1 TIME) + 심화(+2 TIME) = 하루 최대 3 TIME
+   * 수학 누적형: 기본(+1 TIME) + 심화(+2 TIME) + 도전 5단계(+3 TIME) = 하루 최대 6 TIME
    */
   rewardUnit: 'TIME',
   tiers: {
-    GENESIS: { code: 'GENESIS', label: 'GENESIS',   badge: '🌱 GENESIS', description: '체인 시작 블록', reward: 0 },
-    CORE:    { code: 'CORE',    label: '기본 완료', badge: '⏱️ CORE',    description: '수학 기본 문제 해결', reward: 1 },
-    BOOST:   { code: 'BOOST',   label: '심화 돌파', badge: '⚡ BOOST',   description: '수학 심화 문제 해결', reward: 2 },
-    MASTER:  { code: 'MASTER',  label: '올클리어',  badge: '👑 MASTER',  description: '수학 기본+심화 동시 해결', reward: 3 },
+    GENESIS:   { code: 'GENESIS',   label: 'GENESIS',   badge: '🌱 GENESIS',   description: '체인 시작 블록', reward: 0 },
+    CORE:      { code: 'CORE',      label: '기본 완료', badge: '⏱️ CORE',      description: '수학 기본 문제 해결', reward: 1 },
+    BOOST:     { code: 'BOOST',     label: '심화 돌파', badge: '⚡ BOOST',     description: '수학 심화 문제 해결', reward: 2 },
+    CHALLENGE: { code: 'CHALLENGE', label: '도전 5단계', badge: '🔥 CHALLENGE', description: '5단계 최고난도 문제 해결', reward: 3 },
+    COMBO:     { code: 'COMBO',     label: '연속 돌파', badge: '🚀 COMBO',     description: '수학 다중 문제 동시 해결', reward: 0 },
+    MASTER:    { code: 'MASTER',    label: '올클리어',  badge: '👑 MASTER',    description: '오늘의 수학 문제 전체 해결', reward: 3 },
     READING: { code: 'READING', label: '독서 기록', badge: '📖 READING', description: '독서 활동 기록', reward: 0 },
     STUDY:   { code: 'STUDY',   label: '학습 기록', badge: '📚 STUDY',   description: '자율 학습 활동 기록', reward: 0 },
     MEMORY:  { code: 'MEMORY',  label: '추억 기록', badge: '✨ MEMORY',  description: '소중한 활동과 추억 기록', reward: 0 },

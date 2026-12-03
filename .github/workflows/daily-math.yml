@@ -17,12 +17,20 @@ on:
         description: '신지훈 심화 난이도 (비우면 data/difficulty.json 사용)'
         required: false
         default: ''
+      jihoon_challenge_level:
+        description: '신지훈 도전 5단계 난이도 (비우면 data/difficulty.json 사용)'
+        required: false
+        default: ''
       leehyun_basic_level:
         description: '신이현 기본 난이도 (비우면 data/difficulty.json 사용)'
         required: false
         default: ''
       leehyun_adv_level:
         description: '신이현 심화 난이도 (비우면 data/difficulty.json 사용)'
+        required: false
+        default: ''
+      leehyun_challenge_level:
+        description: '신이현 도전 5단계 난이도 (비우면 data/difficulty.json 사용)'
         required: false
         default: ''
       topic_hint:
@@ -58,8 +66,10 @@ jobs:
           FORCE_REGENERATE: ${{ inputs.force == 'true' }}
           JIHOON_BASIC_LEVEL: ${{ inputs.jihoon_basic_level }}
           JIHOON_ADV_LEVEL: ${{ inputs.jihoon_adv_level }}
+          JIHOON_CHALLENGE_LEVEL: ${{ inputs.jihoon_challenge_level }}
           LEEHYUN_BASIC_LEVEL: ${{ inputs.leehyun_basic_level }}
           LEEHYUN_ADV_LEVEL: ${{ inputs.leehyun_adv_level }}
+          LEEHYUN_CHALLENGE_LEVEL: ${{ inputs.leehyun_challenge_level }}
           TOPIC_HINT: ${{ inputs.topic_hint }}
         run: node scripts/generate-daily-problems.mjs
 

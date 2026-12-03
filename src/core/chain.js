@@ -237,6 +237,7 @@ export function summarizeChain(chain = []) {
   let spentTime = 0;
   let coreCount = 0;
   let boostCount = 0;
+  let challengeCount = 0;
   let masterCount = 0;
   let anchoredCount = 0;
   const moduleCounts = {
@@ -257,6 +258,7 @@ export function summarizeChain(chain = []) {
 
     if (b.tier === 'CORE') coreCount += 1;
     if (b.tier === 'BOOST') boostCount += 1;
+    if (b.tier === 'CHALLENGE') challengeCount += 1;
     if (b.tier === 'MASTER') masterCount += 1;
     if (b.onchain && (b.onchain.txHash || b.onchain.otsBase64)) anchoredCount += 1;
     if (b.module && b.module !== 'genesis') {
@@ -271,6 +273,7 @@ export function summarizeChain(chain = []) {
     spentTime,
     coreCount,
     boostCount,
+    challengeCount,
     masterCount,
     moduleCounts,
     anchoredCount,

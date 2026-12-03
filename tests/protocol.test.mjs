@@ -13,6 +13,8 @@ import {
 } from '../src/core/chain.js';
 import {
   verifyAnswer,
+  encryptAnswer,
+  decryptAnswer,
   getMinedPartsForDay,
   computePendingMathReward,
   buildMathBlockPayload,
@@ -100,9 +102,13 @@ test('data/problems.json is valid JSON with SHA-256 hashed answers only (no plai
   assert.ok(Array.isArray(parsed.leehyun));
   for (const sid of ['jihoon', 'leehyun']) {
     for (const day of parsed[sid]) {
-      for (const part of ['basic', 'adv']) {
+      const partsToCheck = day.challenge ? ['basic', 'adv', 'challenge'] : ['basic', 'adv'];
+      for (const part of partsToCheck) {
         assert.equal('answer' in day[part], false, `Plaintext answer leaked in ${day.id}.${part}`);
         assert.match(day[part].answerHash, /^[0-9a-f]{64}$/, `Invalid answerHash in ${day.id}.${part}`);
+        if (day[part].answerEnc) {
+          assert.match(day[part].answerEnc, /^[0-9a-f]+$/, `Invalid answerEnc hex in ${day.id}.${part}`);
+        }
       }
     }
   }
@@ -447,5 +453,113 @@ test('OpenTimestamps (.ots) binary proof framing & Base64 round-trip', () => {
   const stats = summarizeChain(chainWithOts);
   assert.equal(stats.anchoredCount, 1);
   assert.equal(stats.unanchoredCount, 0);
+});
+
+test('Daily 3-problem mode: Challenge Level 5 (+3 TIME), cumulative +6 TIME max, & answerEnc round-trip', async () => {
+  const parsed = await parseProblemsPayload(
+    {
+      jihoon: [
+        {
+          id: 'jh-3p-test',
+          label: '2026-12-03 (목)',
+          basic: { topic: '일차함수와 주식 · 3등급', question: 'Q1', answer: '15000' },
+          adv: { topic: '도형의 닮음과 마인크래프트 · 4등급', question: 'Q2', answer: '20' },
+          challenge: { topic: '양자·RSA 보안 · 5등급', question: 'Q3', answer: '3/8' }
+        }
+      ],
+      leehyun: []
+    },
+    APP_CONFIG.protocol.answerSalt
+  );
+
+  const day = parsed.jihoon[0];
+  assert.equal('answer' in day.challenge, false);
+  assert.match(day.challenge.answerHash, /^[0-9a-f]{64}$/);
+  assert.equal(await decryptAnswer(day.basic.id, day.basic.answerEnc, APP_CONFIG.protocol.answerSalt), '15000');
+  assert.equal(await decryptAnswer(day.challenge.id, day.challenge.answerEnc, APP_CONFIG.protocol.answerSalt), '3/8');
+  assert.equal(await verifyAnswer(day.challenge, ' 3/8 ', APP_CONFIG.protocol.answerSalt), true);
+
+  // Arbitrary length UTF-8 round-trip
+  const longText = '양자컴퓨터와 블록체인 3/8 테스트 값 확인 완료';
+  const encLong = await encryptAnswer('custom-utf8', longText, APP_CONFIG.protocol.answerSalt);
+  assert.equal(await decryptAnswer('custom-utf8', encLong, APP_CONFIG.protocol.answerSalt), longText);
+
+  const tiers = APP_CONFIG.tiers;
+  const avail = ['basic', 'adv', 'challenge'];
+
+  // Challenge alone -> CHALLENGE (+3 TIME)
+  let pending = computePendingMathReward({
+    solvedDay: { basic: false, adv: false, challenge: true },
+    minedParts: { basicMined: false, advMined: false, challengeMined: false },
+    tiers,
+    availableParts: avail
+  });
+  assert.deepEqual(pending, { canMine: true, tier: 'CHALLENGE', rewardAmount: 3, parts: ['challenge'] });
+
+  // Basic + Adv on a 3-problem day -> COMBO (+3 TIME), NOT MASTER!
+  pending = computePendingMathReward({
+    solvedDay: { basic: true, adv: true, challenge: false },
+    minedParts: { basicMined: false, advMined: false, challengeMined: false },
+    tiers,
+    availableParts: avail
+  });
+  assert.deepEqual(pending, { canMine: true, tier: 'COMBO', rewardAmount: 3, parts: ['basic', 'adv'] });
+
+  // All 3 solved -> MASTER (+6 TIME)
+  pending = computePendingMathReward({
+    solvedDay: { basic: true, adv: true, challenge: true },
+    minedParts: { basicMined: false, advMined: false, challengeMined: false },
+    tiers,
+    availableParts: avail
+  });
+  assert.deepEqual(pending, { canMine: true, tier: 'MASTER', rewardAmount: 6, parts: ['basic', 'adv', 'challenge'] });
+
+  // Mine block with all 3 parts and verify Protocol v1 integrity
+  const stu = APP_CONFIG.students.jihoon;
+  const genesis = await createGenesisBlock({
+    chainId: stu.chainId,
+    studentId: stu.id,
+    studentName: stu.name,
+    rewardUnit: APP_CONFIG.rewardUnit,
+    timestamp: APP_CONFIG.protocol.genesisTimestamp,
+    note: APP_CONFIG.protocol.genesisNote
+  });
+  const block1 = await mineBlock({
+    prevBlock: genesis,
+    chainId: stu.chainId,
+    module: 'math',
+    tier: pending.tier,
+    reward: { amount: pending.rewardAmount, unit: 'TIME' },
+    payload: buildMathBlockPayload({ day, parts: pending.parts }),
+    difficulty: '00'
+  });
+
+  const chain = [genesis, block1];
+  const check = await verifyChain(chain, stu.chainId);
+  assert.equal(check.valid, true);
+
+  const mined = getMinedPartsForDay(chain, day.id, day);
+  assert.deepEqual(mined, { basicMined: true, advMined: true, challengeMined: true, allMined: true });
+
+  const stats = summarizeChain(chain);
+  assert.equal(stats.totalReward, 6);
+  assert.equal(stats.masterCount, 1);
+
+  // mergeProblems detects answerEnc / challenge addition on existing dayId
+  const existing = {
+    jihoon: [
+      {
+        id: 'jh-3p-test',
+        label: '2026-12-03 (목)',
+        basic: { ...day.basic, answerEnc: undefined },
+        adv: { ...day.adv, answerEnc: undefined }
+      }
+    ],
+    leehyun: []
+  };
+  const merged = mergeProblems(existing, parsed, ['jihoon', 'leehyun']);
+  assert.equal(merged.updatedCount, 1);
+  assert.ok(existing.jihoon[0].challenge);
+  assert.ok(existing.jihoon[0].basic.answerEnc);
 });
 

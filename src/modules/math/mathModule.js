@@ -8,6 +8,45 @@
 import { sha256 } from '../../core/crypto.js';
 
 export const MATH_MODULE_ID = 'math';
+export const MATH_PART_KEYS = ['basic', 'adv', 'challenge'];
+
+/**
+ * 정답 표시용 경량 암호화/복호화 (SHA-256 키스트림 XOR + Hex)
+ * - 공개 problems.json에 평문 answer가 노출되지 않게 유지하면서
+ * - 완료된 문제나 지난 날짜(또는 학부모 모드)에서는 입력/확인 정답을 볼 수 있게 합니다.
+ */
+async function xorAnswerBytes(problemId, salt, bytes) {
+  const out = new Uint8Array(bytes.length);
+  for (let offset = 0; offset < bytes.length; offset += 32) {
+    const blockIdx = Math.floor(offset / 32);
+    const keyHex = await sha256(`enc:${problemId}:${salt}:${blockIdx}`);
+    const chunkLen = Math.min(32, bytes.length - offset);
+    for (let j = 0; j < chunkLen; j++) {
+      const k = parseInt(keyHex.slice(j * 2, j * 2 + 2), 16);
+      out[offset + j] = bytes[offset + j] ^ k;
+    }
+  }
+  return out;
+}
+
+export async function encryptAnswer(problemId, rawAnswer, salt) {
+  const text = String(rawAnswer ?? '').trim();
+  const bytes = new TextEncoder().encode(text);
+  const cipher = await xorAnswerBytes(problemId, salt, bytes);
+  return Array.from(cipher)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function decryptAnswer(problemId, answerEnc, salt) {
+  if (!answerEnc || !/^[0-9a-f]+$/i.test(answerEnc) || answerEnc.length % 2 !== 0) return null;
+  const cipher = new Uint8Array(answerEnc.length / 2);
+  for (let i = 0; i < cipher.length; i++) {
+    cipher[i] = parseInt(answerEnc.slice(i * 2, i * 2 + 2), 16);
+  }
+  const plain = await xorAnswerBytes(problemId, salt, cipher);
+  return new TextDecoder().decode(plain);
+}
 
 /**
  * 아이들이 단위나 공백을 함께 입력해도 정답 인정되도록 정규화
@@ -34,11 +73,12 @@ export async function verifyAnswer(problem, rawInput, salt) {
 }
 
 /**
- * 특정 날짜(dayId)에 대해 이미 채굴 완료된 파트(basic / adv) 조회
+ * 특정 날짜(dayId)에 대해 이미 채굴 완료된 파트(basic / adv / challenge) 조회
  */
-export function getMinedPartsForDay(chain = [], dayId) {
+export function getMinedPartsForDay(chain = [], dayId, dayOrOpts = null) {
   let basicMined = false;
   let advMined = false;
+  let challengeMined = false;
 
   for (const block of chain) {
     if (block.module !== MATH_MODULE_ID) continue;
@@ -46,60 +86,82 @@ export function getMinedPartsForDay(chain = [], dayId) {
     const parts = Array.isArray(block.payload?.parts) ? block.payload.parts : [];
     if (parts.includes('basic')) basicMined = true;
     if (parts.includes('adv')) advMined = true;
+    if (parts.includes('challenge')) challengeMined = true;
+  }
+
+  const hasChallenge = Boolean(dayOrOpts?.challenge || dayOrOpts?.hasChallenge || challengeMined);
+  if (!hasChallenge) {
+    return {
+      basicMined,
+      advMined,
+      allMined: basicMined && advMined
+    };
   }
 
   return {
     basicMined,
     advMined,
-    allMined: basicMined && advMined
+    challengeMined,
+    allMined: basicMined && advMined && challengeMined
   };
 }
 
 /**
  * 현재 풀이 상태 + 기존 채굴 이력을 바탕으로 채굴 가능한 TIME 보상과 등급 계산
  * 누적형 규칙:
- *  - 기본 문제 미채굴 & 해결 -> CORE (+1 TIME)
- *  - 심화 문제 미채굴 & 해결 -> BOOST (+2 TIME)
- *  - 기본 + 심화 모두 미채굴 & 해결 -> MASTER (+3 TIME)
- * 중복 채굴을 원천 차단합니다.
+ *  - 기본(+1 TIME), 심화(+2 TIME), 도전 5단계(+3 TIME) — 하루 최대 +6 TIME (기존 2문제 세트는 +3 TIME)
+ *  - 중복 채굴을 원천 차단합니다.
  */
-export function computePendingMathReward({ solvedDay = {}, minedParts = {}, tiers }) {
-  const readyBasic = Boolean(solvedDay.basic) && !minedParts.basicMined;
-  const readyAdv = Boolean(solvedDay.adv) && !minedParts.advMined;
+export function computePendingMathReward({ solvedDay = {}, minedParts = {}, tiers, availableParts = null }) {
+  const dayParts = Array.isArray(availableParts)
+    ? availableParts
+    : minedParts.challengeMined !== undefined || solvedDay.challenge !== undefined
+      ? ['basic', 'adv', 'challenge']
+      : ['basic', 'adv'];
 
-  const coreReward = Number(tiers?.CORE?.reward ?? 1);
-  const boostReward = Number(tiers?.BOOST?.reward ?? 2);
-  const masterReward = Number(tiers?.MASTER?.reward ?? coreReward + boostReward);
+  const partRewardMap = {
+    basic: Number(tiers?.CORE?.reward ?? 1),
+    adv: Number(tiers?.BOOST?.reward ?? 2),
+    challenge: Number(tiers?.CHALLENGE?.reward ?? 3)
+  };
+  const minedFlagMap = {
+    basic: Boolean(minedParts.basicMined),
+    adv: Boolean(minedParts.advMined),
+    challenge: Boolean(minedParts.challengeMined)
+  };
 
-  if (readyBasic && readyAdv) {
+  const parts = [];
+  let rewardAmount = 0;
+  for (const part of dayParts) {
+    if (Boolean(solvedDay[part]) && !minedFlagMap[part]) {
+      parts.push(part);
+      rewardAmount += partRewardMap[part] || 0;
+    }
+  }
+
+  if (parts.length === 0) {
     return {
-      canMine: true,
-      tier: 'MASTER',
-      rewardAmount: masterReward,
-      parts: ['basic', 'adv']
+      canMine: false,
+      tier: null,
+      rewardAmount: 0,
+      parts: []
     };
   }
-  if (readyAdv) {
-    return {
-      canMine: true,
-      tier: 'BOOST',
-      rewardAmount: boostReward,
-      parts: ['adv']
-    };
+
+  let tier;
+  if (parts.length === dayParts.length) {
+    tier = 'MASTER';
+  } else if (parts.length === 1) {
+    tier = parts[0] === 'basic' ? 'CORE' : parts[0] === 'adv' ? 'BOOST' : 'CHALLENGE';
+  } else {
+    tier = 'COMBO';
   }
-  if (readyBasic) {
-    return {
-      canMine: true,
-      tier: 'CORE',
-      rewardAmount: coreReward,
-      parts: ['basic']
-    };
-  }
+
   return {
-    canMine: false,
-    tier: null,
-    rewardAmount: 0,
-    parts: []
+    canMine: true,
+    tier,
+    rewardAmount,
+    parts
   };
 }
 
@@ -110,13 +172,11 @@ export function computePendingMathReward({ solvedDay = {}, minedParts = {}, tier
 export function buildMathBlockPayload({ day, parts, note = '', mood = '' }) {
   const proofs = {};
   const topics = {};
-  if (parts.includes('basic')) {
-    proofs.basic = day.basic.answerHash;
-    topics.basic = day.basic.topic;
-  }
-  if (parts.includes('adv')) {
-    proofs.adv = day.adv.answerHash;
-    topics.adv = day.adv.topic;
+  for (const part of MATH_PART_KEYS) {
+    if (parts.includes(part) && day?.[part]) {
+      proofs[part] = day[part].answerHash;
+      topics[part] = day[part].topic;
+    }
   }
 
   const payload = {
@@ -136,53 +196,64 @@ export function buildMathBlockPayload({ day, parts, note = '', mood = '' }) {
   return payload;
 }
 
+const DEFAULT_PART_LABELS = {
+  basic: '기본 문제',
+  adv: '심화 문제',
+  challenge: '도전 5단계 문제'
+};
+
+async function normalizeProblemPart(partKey, rawPart, dayId, salt) {
+  if (!rawPart || !rawPart.question || !String(rawPart.question).trim()) {
+    throw new Error(`${DEFAULT_PART_LABELS[partKey]}(${dayId})의 question이 비어 있습니다.`);
+  }
+  const partId = rawPart.id || `${dayId}-${partKey}`;
+  const hasPlain = rawPart.answer !== undefined && String(rawPart.answer).trim() !== '';
+  if (!rawPart.answerHash && !hasPlain) {
+    throw new Error(`${DEFAULT_PART_LABELS[partKey]}(${dayId})의 answer 또는 answerHash가 필요합니다.`);
+  }
+
+  const answerHash = rawPart.answerHash
+    ? String(rawPart.answerHash).trim().toLowerCase()
+    : await hashAnswer(partId, rawPart.answer, salt);
+
+  const normalized = {
+    id: partId,
+    topic: rawPart.topic || DEFAULT_PART_LABELS[partKey],
+    question: String(rawPart.question).trim(),
+    answerHash
+  };
+
+  if (hasPlain) {
+    normalized.answerEnc = await encryptAnswer(partId, rawPart.answer, salt);
+  } else if (rawPart.answerEnc) {
+    normalized.answerEnc = String(rawPart.answerEnc).trim().toLowerCase();
+  }
+
+  return normalized;
+}
+
 /**
  * 외부 JSON / Gemini Skill 출력 / 학부모 입력을 표준 문제 엔트리로 정규화
- * answer(평문)가 들어오면 즉시 SHA-256 answerHash로 변환하고 평문은 제거합니다.
+ * answer(평문)가 들어오면 즉시 SHA-256 answerHash(+ 표시용 answerEnc)로 변환하고 평문은 제거합니다.
  */
 export async function normalizeProblemEntry(studentId, item, salt, idxOffset = 0) {
   if (!item || !item.basic || !item.adv) {
     throw new Error('각 문제 세트에는 basic과 adv 항목이 모두 필요합니다.');
   }
-  if (!item.basic.question || !item.adv.question) {
-    throw new Error('basic.question과 adv.question이 비어 있습니다.');
-  }
 
   const dayId = item.id || `imp-${studentId}-${Date.now()}-${idxOffset}`;
-  const basicId = item.basic.id || `${dayId}-basic`;
-  const advId = item.adv.id || `${dayId}-adv`;
-
-  if (!item.basic.answerHash && (item.basic.answer === undefined || String(item.basic.answer).trim() === '')) {
-    throw new Error(`기본 문제(${dayId})의 answer 또는 answerHash가 필요합니다.`);
-  }
-  if (!item.adv.answerHash && (item.adv.answer === undefined || String(item.adv.answer).trim() === '')) {
-    throw new Error(`심화 문제(${dayId})의 answer 또는 answerHash가 필요합니다.`);
-  }
-
-  const basicHash = item.basic.answerHash
-    ? String(item.basic.answerHash).trim().toLowerCase()
-    : await hashAnswer(basicId, item.basic.answer, salt);
-
-  const advHash = item.adv.answerHash
-    ? String(item.adv.answerHash).trim().toLowerCase()
-    : await hashAnswer(advId, item.adv.answer, salt);
-
-  return {
+  const entry = {
     id: dayId,
     label: item.label || new Date().toISOString().slice(0, 10),
-    basic: {
-      id: basicId,
-      topic: item.basic.topic || '기본 문제',
-      question: String(item.basic.question).trim(),
-      answerHash: basicHash
-    },
-    adv: {
-      id: advId,
-      topic: item.adv.topic || '심화 문제',
-      question: String(item.adv.question).trim(),
-      answerHash: advHash
-    }
+    basic: await normalizeProblemPart('basic', item.basic, dayId, salt),
+    adv: await normalizeProblemPart('adv', item.adv, dayId, salt)
   };
+
+  if (item.challenge && (item.challenge.question || item.challenge.answerHash || item.challenge.answer !== undefined)) {
+    entry.challenge = await normalizeProblemPart('challenge', item.challenge, dayId, salt);
+  }
+
+  return entry;
 }
 
 /**

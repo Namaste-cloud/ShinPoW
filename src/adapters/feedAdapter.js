@@ -5,7 +5,12 @@
  * 최신 문제 세트를 자동으로 가져와 안전하게 병합합니다.
  */
 
-import { parseProblemsPayload } from '../modules/math/mathModule.js';
+import { MATH_PART_KEYS, parseProblemsPayload } from '../modules/math/mathModule.js';
+
+function problemPartSignature(part) {
+  if (!part) return '';
+  return `${part.id || ''}|${part.topic || ''}|${part.question || ''}|${part.answerHash || ''}|${part.answerEnc || ''}`;
+}
 
 export async function fetchProblemFeed({ feedConfig, salt, validStudentIds }) {
   if (!feedConfig || !feedConfig.url) {
@@ -61,12 +66,7 @@ export function mergeProblems(existingByStudent, incomingByStudent, validStudent
         const prev = list[idx];
         const changed =
           prev.label !== entry.label ||
-          prev.basic.topic !== entry.basic.topic ||
-          prev.basic.question !== entry.basic.question ||
-          prev.basic.answerHash !== entry.basic.answerHash ||
-          prev.adv.topic !== entry.adv.topic ||
-          prev.adv.question !== entry.adv.question ||
-          prev.adv.answerHash !== entry.adv.answerHash;
+          MATH_PART_KEYS.some((k) => problemPartSignature(prev[k]) !== problemPartSignature(entry[k]));
         if (changed) {
           list[idx] = entry;
           updatedCount += 1;
