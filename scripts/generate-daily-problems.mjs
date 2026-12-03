@@ -22,7 +22,7 @@ if (!API_KEY) {
 
 const MODELS = (
   process.env.GEMINI_MODEL ||
-  'gemini-3.1-pro-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview'
+  'gemini-3.1-pro-preview,gemini-2.5-pro,gemini-3-flash-preview,gemini-2.5-flash'
 )
   .split(',')
   .map((m) => m.trim())
@@ -56,11 +56,12 @@ async function callGemini(model, systemPrompt, userPrompt) {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
-          temperature: 0.75,
+          temperature: 0.7,
           responseMimeType: 'application/json'
         }
       })
@@ -166,9 +167,9 @@ ${topicHint ? `- 오늘의 특별 테마 힌트: ${topicHint}` : ''}
 [절대 지켜야 할 문제 퀄리티 기준]
 1. 단순 사칙연산 1단계 대입 문제(예: "24×3×15는?")는 절대 금지합니다.
 2. **challenge(3번째 문제, 5단계)**는 단순 계산량을 늘린 문제가 아니라, 영재원·KMO 입문처럼 발상의 전환, 불변량, 최단경로, 전략 게임, 고급 융합 추론이 필요한 **진짜 5단계 최고난도 문제**로 출제하세요. (풀이 검증을 더욱 꼼꼼히 수행하세요!)
-3. 각 문제의 question은 문단 줄바꿈(\\n\\n)을 활용해 읽기 편하게 구성하고, 제목([문제 제목])을 첫 줄에 넣으세요.
+3. 각 문제의 question은 문단 줄바꿈(\\n\\n)을 활용해 읽기 편하게 구성하고, 제목([문제 제목])을 첫 줄에 넣으세요. LaTeX 문법($...$, \\frac 등)은 웹 화면에 기호 그대로 노출되므로 절대 사용하지 말고, 대신 x², ×, ÷, 3/8 같은 깔끔한 일반 수학 표기를 사용하세요.
 4. question 맨 끝에는 반드시 "(숫자만 입력)" 또는 "(예: 3/8 형태로 입력)" 안내를 포함하세요.
-5. answer는 단위 없이 유일한 숫자 또는 기약분수 문자열(예: "6", "10.8", "3/8")만 넣고, 반드시 verificationSteps에 직접 검산 과정을 적은 뒤 최종 answer가 100% 일치하는지 확인하세요.
+5. answer는 단위 없이 유일한 숫자 또는 기약분수 문자열(예: "6", "10.8", "3/8")만 넣고, 반드시 verificationSteps에 직접 검산·경계값(최솟값/최댓값 범위·유일성) 확인을 적은 뒤 모순이 없고 최종 answer가 100% 일치하는지 검증하세요.
 
 [출력 JSON 스키마]
 {
