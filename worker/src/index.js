@@ -117,6 +117,40 @@ function mergeSolvedMaps(a = {}, b = {}) {
   return out;
 }
 
+function onchainScore(onchain) {
+  if (!onchain || typeof onchain !== 'object') return 0;
+  if (onchain.txHash && onchain.matchesOnchain !== false) return 4;
+  if (onchain.otsBase64) return 3;
+  if (onchain.alreadyOnchain && onchain.matchesOnchain !== false) return 2;
+  if (onchain.onchainConflict) return 1;
+  return 1;
+}
+
+function pickBetterOnchain(a, b) {
+  return onchainScore(b) > onchainScore(a) ? b : a;
+}
+
+function mergeChainArrayWithOnchain(baseChain = [], otherChain = []) {
+  const out = structuredClone(baseChain);
+  for (let i = 0; i < out.length; i++) {
+    if (otherChain[i]?.hash === out[i]?.hash) {
+      out[i].onchain = pickBetterOnchain(out[i].onchain, otherChain[i].onchain);
+    }
+  }
+  return out;
+}
+
+function chainsDivergedFromServer(clientChain, serverChain) {
+  if (!Array.isArray(serverChain) || serverChain.length === 0) return false;
+  const maxPrefix = Math.min(clientChain.length, serverChain.length);
+  for (let i = 0; i < maxPrefix; i++) {
+    if (clientChain[i]?.hash !== serverChain[i]?.hash) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function anchorUnanchoredBlocks(chains, env) {
   const newlyAnchored = [];
   if (!env.RELAYER_PRIVATE_KEY || !env.CONTRACT_ADDRESS) {
@@ -136,21 +170,46 @@ async function anchorUnanchoredBlocks(chains, env) {
   for (const sid of ['jihoon', 'leehyun']) {
     const chain = chains[sid] || [];
     for (const block of chain) {
-      if (block.index === 0 || (block.onchain && block.onchain.txHash)) continue;
+      const oc = block.onchain;
+      if (block.index === 0) continue;
+      if (oc && oc.txHash && oc.matchesOnchain !== false) continue;
+      if (oc && oc.alreadyOnchain && oc.matchesOnchain === true) continue;
+      if (oc && oc.onchainConflict) continue;
+
       try {
         const chainIdHash = '0x' + (await sha256(block.chainId));
         const existing = await contract.anchoredBlocks(chainIdHash, BigInt(block.index));
         if (existing && existing.anchoredAt && Number(existing.anchoredAt) > 0) {
-          block.onchain = {
-            provider: 'base',
-            mode: 'single',
-            network: networkName,
-            contractAddress: env.CONTRACT_ADDRESS,
-            txHash: null,
-            alreadyOnchain: true,
-            explorerUrl: `${explorerBase}/address/${env.CONTRACT_ADDRESS}`,
-            anchoredAt: new Date(Number(existing.anchoredAt) * 1000).toISOString()
-          };
+          const matchesOnchain =
+            String(existing.blockHash || '').toLowerCase() === ('0x' + block.hash).toLowerCase();
+          if (matchesOnchain) {
+            block.onchain = {
+              provider: 'base',
+              mode: 'single',
+              network: networkName,
+              contractAddress: env.CONTRACT_ADDRESS,
+              txHash: oc?.txHash || null,
+              alreadyOnchain: true,
+              matchesOnchain: true,
+              explorerUrl: oc?.txHash
+                ? `${explorerBase}/tx/${oc.txHash}`
+                : `${explorerBase}/address/${env.CONTRACT_ADDRESS}`,
+              anchoredAt: new Date(Number(existing.anchoredAt) * 1000).toISOString()
+            };
+          } else {
+            block.onchain = {
+              provider: 'base',
+              mode: 'single',
+              network: networkName,
+              contractAddress: env.CONTRACT_ADDRESS,
+              txHash: null,
+              alreadyOnchain: false,
+              onchainConflict: true,
+              onchainBlockHash: existing.blockHash,
+              explorerUrl: `${explorerBase}/address/${env.CONTRACT_ADDRESS}`,
+              anchoredAt: new Date(Number(existing.anchoredAt) * 1000).toISOString()
+            };
+          }
           continue;
         }
 
@@ -161,7 +220,6 @@ async function anchorUnanchoredBlocks(chains, env) {
           '0x' + block.payloadHash,
           Number(block.reward?.amount || 0)
         );
-        // tx.hash is available immediately; wait 1 confirmation quickly (Base block time ~2s)
         await tx.wait(1);
         block.onchain = {
           provider: 'base',
@@ -169,12 +227,12 @@ async function anchorUnanchoredBlocks(chains, env) {
           network: networkName,
           contractAddress: env.CONTRACT_ADDRESS,
           txHash: tx.hash,
+          matchesOnchain: true,
           explorerUrl: `${explorerBase}/tx/${tx.hash}`,
           anchoredAt: new Date().toISOString()
         };
         newlyAnchored.push({ studentId: sid, index: block.index, txHash: tx.hash });
       } catch (err) {
-        // Non-fatal: keep block safely in KV even if RPC momentarily hiccups
         console.error(`Anchor failed for ${sid}#${block.index}:`, err?.shortMessage || err?.message);
       }
     }
@@ -219,6 +277,7 @@ export default {
         const existingRaw = await env.SHINPOW_KV.get(KV_KEY);
         const existing = existingRaw ? JSON.parse(existingRaw) : { chains: {}, solved: {} };
         const mergedChains = { ...(existing.chains || {}) };
+        const diverged = {};
 
         for (const [sid, expectedChainId] of [
           ['jihoon', 'shinpow:jihoon'],
@@ -232,22 +291,38 @@ export default {
             if (!valid) {
               return jsonResponse({ ok: false, error: `${sid} 체인 무결성 검증 실패` }, request, 400);
             }
-            if (!Array.isArray(serverChain) || clientChain.length > serverChain.length) {
-              // Preserve existing onchain metadata from server for shared prefix blocks
-              if (Array.isArray(serverChain)) {
-                for (let i = 0; i < serverChain.length; i++) {
-                  if (serverChain[i].hash === clientChain[i]?.hash && serverChain[i].onchain && !clientChain[i].onchain) {
-                    clientChain[i].onchain = serverChain[i].onchain;
-                  }
-                }
-              }
-              mergedChains[sid] = clientChain;
+
+            if (chainsDivergedFromServer(clientChain, serverChain)) {
+              // 분기(포크) 보호: 이미 서버(및 온체인)에 저장된 접두사는 절대 덮어쓰지 않고 클라이언트가 Rebase 하도록 알림
+              diverged[sid] = true;
+            } else if (!Array.isArray(serverChain) || clientChain.length > serverChain.length) {
+              mergedChains[sid] = mergeChainArrayWithOnchain(clientChain, serverChain || []);
+            } else {
+              mergedChains[sid] = mergeChainArrayWithOnchain(serverChain, clientChain);
             }
           }
         }
 
-        const mergedSolved = mergeSolvedMaps(existing.solved, incomingSolved);
+        let mergedSolved = mergeSolvedMaps(existing.solved, incomingSolved);
         const newlyAnchored = await anchorUnanchoredBlocks(mergedChains, env);
+
+        // RPC 대기 중 다른 동시 요청이 먼저 기록한 블록/txHash가 유실되지 않도록 KV 재조회 후 병합 저장
+        const latestRaw = await env.SHINPOW_KV.get(KV_KEY);
+        if (latestRaw) {
+          const latest = JSON.parse(latestRaw);
+          mergedSolved = mergeSolvedMaps(latest.solved, mergedSolved);
+          for (const sid of ['jihoon', 'leehyun']) {
+            const latestChain = latest.chains?.[sid];
+            const ourChain = mergedChains[sid];
+            if (Array.isArray(latestChain) && Array.isArray(ourChain)) {
+              if (!chainsDivergedFromServer(ourChain, latestChain) && latestChain.length > ourChain.length) {
+                mergedChains[sid] = mergeChainArrayWithOnchain(latestChain, ourChain);
+              } else {
+                mergedChains[sid] = mergeChainArrayWithOnchain(ourChain, latestChain);
+              }
+            }
+          }
+        }
 
         const record = {
           chains: mergedChains,
@@ -256,7 +331,7 @@ export default {
         };
         await env.SHINPOW_KV.put(KV_KEY, JSON.stringify(record));
 
-        return jsonResponse({ ok: true, ...record, newlyAnchored }, request);
+        return jsonResponse({ ok: true, ...record, newlyAnchored, diverged }, request);
       } catch (err) {
         return jsonResponse({ ok: false, error: err?.message || '동기화 오류' }, request, 500);
       }

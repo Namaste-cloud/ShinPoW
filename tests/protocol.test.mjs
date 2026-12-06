@@ -9,7 +9,9 @@ import {
   createGenesisBlock,
   mineBlock,
   verifyChain,
-  summarizeChain
+  summarizeChain,
+  mergeDivergedChains,
+  pickBetterOnchain
 } from '../src/core/chain.js';
 import {
   verifyAnswer,
@@ -561,5 +563,87 @@ test('Daily 3-problem mode: Challenge Level 5 (+3 TIME), cumulative +6 TIME max,
   assert.equal(merged.updatedCount, 1);
   assert.ok(existing.jihoon[0].challenge);
   assert.ok(existing.jihoon[0].basic.answerEnc);
+});
+
+test('Multi-device chain divergence safely rebases unpushed blocks and preserves real txHash', async () => {
+  const stu = APP_CONFIG.students.leehyun;
+  const genesis = await createGenesisBlock({
+    chainId: stu.chainId,
+    studentId: stu.id,
+    studentName: stu.name,
+    rewardUnit: APP_CONFIG.rewardUnit,
+    timestamp: APP_CONFIG.protocol.genesisTimestamp,
+    note: APP_CONFIG.protocol.genesisNote
+  });
+
+  const dayA = {
+    id: 'lh-day-a',
+    label: '2026-12-04',
+    basic: { topic: 'A1', answerHash: 'a'.repeat(64) },
+    adv: { topic: 'A2', answerHash: 'b'.repeat(64) }
+  };
+  const dayB = {
+    id: 'lh-day-b',
+    label: '2026-12-05',
+    basic: { topic: 'B1', answerHash: 'c'.repeat(64) },
+    adv: { topic: 'B2', answerHash: 'd'.repeat(64) }
+  };
+
+  // Device A mined dayA.basic on server and anchored #1 with txHash
+  const serverB1 = await mineBlock({
+    prevBlock: genesis,
+    chainId: stu.chainId,
+    module: 'math',
+    tier: 'CORE',
+    reward: { amount: 1, unit: 'TIME' },
+    payload: buildMathBlockPayload({ day: dayA, parts: ['basic'] }),
+    difficulty: '00'
+  });
+  serverB1.onchain = { txHash: '0x' + '11'.repeat(32), matchesOnchain: true };
+  const serverChain = [genesis, serverB1];
+
+  // Device B diverged from genesis: mined (dayA.basic + dayA.adv) AND dayB.basic
+  const localB1 = await mineBlock({
+    prevBlock: genesis,
+    chainId: stu.chainId,
+    module: 'math',
+    tier: 'MASTER',
+    reward: { amount: 3, unit: 'TIME' },
+    payload: buildMathBlockPayload({ day: dayA, parts: ['basic', 'adv'] }),
+    difficulty: '00'
+  });
+  localB1.onchain = { txHash: null, alreadyOnchain: true };
+  const localB2 = await mineBlock({
+    prevBlock: localB1,
+    chainId: stu.chainId,
+    module: 'math',
+    tier: 'CORE',
+    reward: { amount: 1, unit: 'TIME' },
+    payload: buildMathBlockPayload({ day: dayB, parts: ['basic'] }),
+    difficulty: '00'
+  });
+  const localChain = [genesis, localB1, localB2];
+
+  const { mergedChain, rebasedCount } = await mergeDivergedChains({ localChain, serverChain });
+  // dayA.basic is stripped (already on server #1), so dayA.adv (+2) becomes #2, dayB.basic (+1) becomes #3
+  assert.equal(rebasedCount, 2);
+  assert.equal(mergedChain.length, 4);
+  assert.equal(mergedChain[1].hash, serverB1.hash);
+  assert.equal(mergedChain[1].onchain.txHash, serverB1.onchain.txHash);
+  assert.deepEqual(mergedChain[2].payload.parts, ['adv']);
+  assert.equal(mergedChain[2].reward.amount, 2);
+  assert.equal(mergedChain[2].tier, 'BOOST');
+  assert.deepEqual(mergedChain[3].payload.parts, ['basic']);
+  assert.equal(mergedChain[3].payload.dayId, 'lh-day-b');
+
+  const verifyRes = await verifyChain(mergedChain, stu.chainId);
+  assert.equal(verifyRes.valid, true);
+
+  // pickBetterOnchain never downgrades real txHash to null alreadyOnchain
+  const kept = pickBetterOnchain(
+    { txHash: null, alreadyOnchain: true },
+    { txHash: '0x' + 'aa'.repeat(32), matchesOnchain: true }
+  );
+  assert.equal(kept.txHash, '0x' + 'aa'.repeat(32));
 });
 

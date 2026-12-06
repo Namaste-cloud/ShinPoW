@@ -12,7 +12,8 @@ import {
   createGenesisBlock,
   mineBlock,
   verifyChain,
-  summarizeChain
+  summarizeChain,
+  mergeDivergedChains
 } from './core/chain.js';
 import { DEFAULT_MATH_PROBLEMS } from './modules/math/defaultProblems.js';
 import {
@@ -38,7 +39,7 @@ import {
   validateAndParseLedgerBundle
 } from './adapters/storageAdapter.js';
 import { fetchProblemFeed, mergeProblems } from './adapters/feedAdapter.js';
-import { syncCloudLedger, resetCloudLedger } from './adapters/cloudAdapter.js';
+import { fetchCloudLedger, syncCloudLedger, resetCloudLedger } from './adapters/cloudAdapter.js';
 import { anchorBatchOnchain, getExplorerTxUrl } from './adapters/onchainAdapter.js';
 import {
   anchorBatchOpenTimestamps,
@@ -89,7 +90,40 @@ function requestDecodedAnswer(prob) {
 }
 
 function isBlockAnchored(block) {
-  return Boolean(block?.onchain && (block.onchain.otsBase64 || block.onchain.txHash));
+  const oc = block?.onchain;
+  if (!oc || oc.onchainConflict) return false;
+  return Boolean(oc.otsBase64 || oc.txHash || (oc.alreadyOnchain && oc.matchesOnchain !== false));
+}
+
+function buildOnchainBadgeHtml(block, compact = false) {
+  const oc = block?.onchain;
+  if (!oc) return '';
+  if (oc.otsBase64) {
+    return compact
+      ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800">₿ BTC 증명</span>`
+      : `<button id="btnInspDownloadOts" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer">₿ BTC 증명 (.ots)</button>`;
+  }
+  const url = oc.txHash
+    ? getExplorerTxUrl(APP_CONFIG.onchain, oc.txHash, oc.network)
+    : oc.explorerUrl && isSafeHttpUrl(oc.explorerUrl)
+      ? oc.explorerUrl
+      : null;
+  if (!url) return '';
+  if (oc.onchainConflict) {
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="${
+      compact
+        ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800'
+        : 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200'
+    }" title="이전 기기 충돌로 온체인 슬롯 해시가 다름">⚠️ Base 충돌 확인</a>`;
+  }
+  if (oc.txHash || oc.alreadyOnchain) {
+    const cls = compact
+      ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#E8F3FF] text-[#1B64DA]'
+      : 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#E8F3FF] text-[#1B64DA] hover:bg-[#D4E7FF]';
+    const label = compact ? '⛓️ Base' : oc.txHash ? '⛓️ BaseScan' : '⛓️ Base 기록됨';
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${label}</a>`;
+  }
+  return '';
 }
 
 function downloadOtsProof(receipt, studentId) {
@@ -465,15 +499,7 @@ function renderBlockInspector(block, totalCount) {
   const modMeta = APP_CONFIG.modules[block.module] || { icon: '🧱', label: block.module };
   const tierMeta = APP_CONFIG.tiers[block.tier] || { badge: block.tier };
   const theme = getBlockTheme(block);
-  const txUrl = block.onchain?.txHash
-    ? getExplorerTxUrl(APP_CONFIG.onchain, block.onchain.txHash, block.onchain.network)
-    : null;
-  const hasOts = Boolean(block.onchain?.otsBase64);
-  const anchorPill = hasOts
-    ? `<button id="btnInspDownloadOts" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer">₿ BTC 증명 (.ots)</button>`
-    : txUrl
-      ? `<a href="${escapeHtml(txUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#E8F3FF] text-[#1B64DA] hover:bg-[#D4E7FF]">⛓️ BaseScan</a>`
-      : '';
+  const anchorPill = buildOnchainBadgeHtml(block, false);
 
   let contentHtml = '';
   if (block.module === 'genesis') {
@@ -987,14 +1013,7 @@ function renderChain() {
       </div>`;
     }
 
-    const txUrl = block.onchain?.txHash
-      ? getExplorerTxUrl(APP_CONFIG.onchain, block.onchain.txHash, block.onchain.network)
-      : null;
-    const cardAnchorBadge = block.onchain?.otsBase64
-      ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 text-amber-800">₿ BTC 증명</span>`
-      : txUrl
-        ? `<a href="${escapeHtml(txUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#E8F3FF] text-[#1B64DA]">⛓️ Base</a>`
-        : '';
+    const cardAnchorBadge = buildOnchainBadgeHtml(block, true);
 
     const card = document.createElement('div');
     card.className = `rounded-2xl border p-4 space-y-2.5 transition cursor-pointer bg-white ${
@@ -1137,9 +1156,12 @@ async function runPowMining({ sid, module, tier, rewardAmount, payload, onSucces
     const deltaLabel = rewardAmount === 0 ? '영구 기록 완료' : formatTimeDelta(rewardAmount);
     showToast(`Block #${newBlock.index} ${tierMeta.label} 완료! (${deltaLabel})`, tier === 'MASTER' ? 'gold' : 'success');
 
-    // 클라우드 실시간 동기화 + Base L2 자동 온체인 기록 (백그라운드)
+    // 클라우드 실시간 동기화 + Base L2 자동 온체인 기록 (완료 대기 및 상태 안내)
     if (APP_CONFIG.cloud?.enabled && APP_CONFIG.cloud?.autoAnchorOnMine) {
-      syncWithCloud({ silent: true, announceAnchor: true });
+      const syncRes = await syncWithCloud({ silent: true, announceAnchor: true });
+      if (!syncRes?.ok && !syncRes?.skipped) {
+        showToast('⚠ 오프라인/지연으로 기기에 먼저 저장됨 · 연결 시 자동 동기화 & Base 기록됩니다', 'info');
+      }
     }
   } catch (err) {
     state.isMining = false;
@@ -1151,8 +1173,16 @@ async function runPowMining({ sid, module, tier, rewardAmount, payload, onSucces
 async function handleMathMine() {
   if (state.isMining) return;
   const sid = state.activeStudent;
+
+  if (APP_CONFIG.cloud?.enabled) {
+    await syncWithCloud({ silent: true, announceAnchor: false });
+  }
+
   const { day, pending } = getPendingMathForActiveDay(sid);
-  if (!day || !pending.canMine) return;
+  if (!day || !pending.canMine) {
+    showToast('이미 다른 기기에서 채굴이 완료되어 최신 원장으로 맞췄습니다!', 'info');
+    return;
+  }
 
   const noteInput = document.getElementById('mathNoteInput');
   const moodSelect = document.getElementById('mathMoodSelect');
@@ -1194,6 +1224,10 @@ async function handleActivityMine(e) {
     const spec = buildActivityBlockSpec(tx);
     const btnAct = document.getElementById('btnActMineNow');
     btnAct.disabled = true;
+
+    if (APP_CONFIG.cloud?.enabled) {
+      await syncWithCloud({ silent: true, announceAnchor: false });
+    }
 
     await runPowMining({
       sid,
@@ -1261,9 +1295,31 @@ async function syncFeed({ silent = false } = {}) {
   }
 }
 
-async function syncWithCloud({ silent = true, announceAnchor = false } = {}) {
-  if (!APP_CONFIG.cloud?.enabled) return;
-  const res = await syncCloudLedger({
+let syncInFlight = null;
+
+function mergeLocalAndServerSolved(localSolved = {}, serverSolved = {}) {
+  const out = { jihoon: {}, leehyun: {} };
+  for (const sid of studentIds) {
+    const keys = new Set([...Object.keys(localSolved[sid] || {}), ...Object.keys(serverSolved[sid] || {})]);
+    for (const dayId of keys) {
+      const la = localSolved[sid]?.[dayId] || {};
+      const sb = serverSolved[sid]?.[dayId] || {};
+      const mergedInputs = { ...(la.inputs || {}), ...(sb.inputs || {}) };
+      const entry = {
+        basic: Boolean(la.basic || sb.basic),
+        adv: Boolean(la.adv || sb.adv)
+      };
+      if (la.challenge || sb.challenge) entry.challenge = true;
+      if (Object.keys(mergedInputs).length > 0) entry.inputs = mergedInputs;
+      out[sid][dayId] = entry;
+    }
+  }
+  return out;
+}
+
+async function performCloudSync({ silent = true, announceAnchor = false, allowRebasePush = true } = {}) {
+  if (!APP_CONFIG.cloud?.enabled) return { ok: false, skipped: true };
+  let res = await syncCloudLedger({
     cloudConfig: APP_CONFIG.cloud,
     chains: state.chains,
     solved: state.solved
@@ -1272,10 +1328,12 @@ async function syncWithCloud({ silent = true, announceAnchor = false } = {}) {
     if (!silent && !res?.skipped) {
       showToast(`클라우드 동기화 대기 중: ${res?.error || '오프라인'}`, 'info');
     }
-    return;
+    return res || { ok: false };
   }
 
   let changed = false;
+  let totalRebased = 0;
+
   if (res.chains) {
     for (const sid of studentIds) {
       const serverChain = res.chains[sid];
@@ -1283,18 +1341,23 @@ async function syncWithCloud({ silent = true, announceAnchor = false } = {}) {
         const localStr = JSON.stringify(state.chains[sid]);
         const serverStr = JSON.stringify(serverChain);
         if (localStr !== serverStr) {
-          state.chains[sid] = serverChain;
-          state.selectedBlockIndex[sid] = Math.max(0, serverChain.length - 1);
+          const { mergedChain, rebasedCount } = await mergeDivergedChains({
+            localChain: state.chains[sid],
+            serverChain
+          });
+          state.chains[sid] = mergedChain;
+          state.selectedBlockIndex[sid] = Math.max(0, mergedChain.length - 1);
           changed = true;
+          totalRebased += rebasedCount;
         }
       }
     }
   }
+
   if (res.solved) {
-    const localSolved = JSON.stringify(state.solved);
-    const serverSolved = JSON.stringify(res.solved);
-    if (localSolved !== serverSolved) {
-      state.solved = res.solved;
+    const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
+    if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
+      state.solved = mergedSolved;
       changed = true;
     }
   }
@@ -1304,11 +1367,46 @@ async function syncWithCloud({ silent = true, announceAnchor = false } = {}) {
     renderAll();
   }
 
+  // 다른 기기와 체인이 분기되어 로컬 블록을 서버 끝으로 재채굴한 경우 즉시 한 번 더 업로드해 KV/Base에 반영
+  if (totalRebased > 0 && allowRebasePush) {
+    const pushRes = await syncCloudLedger({
+      cloudConfig: APP_CONFIG.cloud,
+      chains: state.chains,
+      solved: state.solved
+    });
+    if (pushRes?.ok) {
+      res = pushRes;
+      if (pushRes.chains) {
+        for (const sid of studentIds) {
+          if (Array.isArray(pushRes.chains[sid]) && pushRes.chains[sid].length >= state.chains[sid].length) {
+            state.chains[sid] = pushRes.chains[sid];
+            state.selectedBlockIndex[sid] = Math.max(0, pushRes.chains[sid].length - 1);
+          }
+        }
+        saveState();
+        renderAll();
+      }
+      showToast(`🔀 기기 간 체인 병합 완료 (+${totalRebased}개 블록 누락 없이 이어붙임)`, 'success');
+    }
+  }
+
   if (announceAnchor && Array.isArray(res.newlyAnchored) && res.newlyAnchored.length > 0) {
     showToast(`⛓️ Base 체인 자동 기록 완료! (${res.newlyAnchored.length}블록 · BaseScan 링크 연결됨)`, 'gold');
-  } else if (!silent) {
+  } else if (!silent && totalRebased === 0) {
     showToast('☁️ 클라우드 원장 동기화 완료!', 'success');
   }
+  return res;
+}
+
+async function syncWithCloud(opts = {}) {
+  if (!APP_CONFIG.cloud?.enabled) return { ok: false, skipped: true };
+  if (syncInFlight) {
+    return syncInFlight;
+  }
+  syncInFlight = performCloudSync(opts).finally(() => {
+    syncInFlight = null;
+  });
+  return syncInFlight;
 }
 
 async function openAnchorModal() {
@@ -1748,6 +1846,27 @@ function bindEvents() {
     closeModal('modalReset');
     showToast('모든 체인이 제네시스 블록으로 초기화되었습니다.', 'info');
   });
+
+  // PWA 백그라운드 복귀 및 온라인 복구 시 자동 문제 피드 + 클라우드 동기화
+  let lastResumeSyncAt = 0;
+  const triggerResumeSync = async () => {
+    if (state.isMining) return;
+    const now = Date.now();
+    if (now - lastResumeSyncAt < 8000) return;
+    lastResumeSyncAt = now;
+    if (APP_CONFIG.feed.autoSyncOnLoad) {
+      await syncFeed({ silent: true });
+    }
+    if (APP_CONFIG.cloud?.enabled) {
+      await syncWithCloud({ silent: true, announceAnchor: true });
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      triggerResumeSync();
+    }
+  });
+  globalThis.addEventListener('online', triggerResumeSync);
 
   // PWA Install Prompt
   globalThis.addEventListener('beforeinstallprompt', (e) => {

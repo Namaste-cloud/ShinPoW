@@ -8,7 +8,7 @@
  * 추가하면 동일한 블록체인 허브에 영구 기록할 수 있습니다.
  */
 
-import { sha256, hashCanonical, computeMerkleRoot } from './crypto.js';
+import { sha256, hashCanonical, canonicalStringify, computeMerkleRoot } from './crypto.js';
 
 export const PROTOCOL_MAGIC = 'SHINPOW';
 export const PROTOCOL_VERSION = 1;
@@ -281,5 +281,130 @@ export function summarizeChain(chain = []) {
     height: Math.max(0, chain.length - 1),
     count: chain.length
   };
+}
+
+function onchainScore(onchain) {
+  if (!onchain || typeof onchain !== 'object') return 0;
+  if (onchain.txHash && onchain.matchesOnchain !== false) return 4;
+  if (onchain.otsBase64) return 3;
+  if (onchain.alreadyOnchain && onchain.matchesOnchain !== false) return 2;
+  if (onchain.onchainConflict) return 1;
+  return 1;
+}
+
+export function pickBetterOnchain(a, b) {
+  return onchainScore(b) > onchainScore(a) ? b : a;
+}
+
+function getMinedMathPartsSet(chain, dayId) {
+  const set = new Set();
+  for (const b of chain) {
+    if (b.module !== 'math' || b.payload?.dayId !== dayId) continue;
+    for (const p of b.payload?.parts || []) set.add(p);
+  }
+  return set;
+}
+
+/**
+ * 두 기기의 체인(localChain, serverChain)이 분기되었을 때 서버 체인을 기준으로 삼고,
+ * 로컬에만 존재하는 미반영 블록들을 중복 없이 서버 체인 끝으로 안전하게 재채굴(Rebase)합니다.
+ */
+export async function mergeDivergedChains({ localChain = [], serverChain = [] }) {
+  if (!Array.isArray(serverChain) || serverChain.length === 0) {
+    return { mergedChain: structuredClone(localChain || []), rebasedCount: 0 };
+  }
+  if (!Array.isArray(localChain) || localChain.length === 0) {
+    return { mergedChain: structuredClone(serverChain), rebasedCount: 0 };
+  }
+
+  let commonLen = 0;
+  const maxPrefix = Math.min(localChain.length, serverChain.length);
+  while (commonLen < maxPrefix && localChain[commonLen]?.hash === serverChain[commonLen]?.hash) {
+    commonLen += 1;
+  }
+
+  const mergedChain = structuredClone(serverChain);
+  for (let i = 0; i < commonLen; i++) {
+    mergedChain[i].onchain = pickBetterOnchain(localChain[i]?.onchain, serverChain[i]?.onchain);
+  }
+
+  const localSuffix = localChain.slice(commonLen);
+  if (localSuffix.length === 0) {
+    return { mergedChain, rebasedCount: 0 };
+  }
+
+  const existingActivitySigs = new Set(
+    mergedChain
+      .filter((b) => b.module !== 'genesis' && b.module !== 'math')
+      .map((b) => `${b.module}|${canonicalStringify(b.payload)}`)
+  );
+
+  const partRewardMap = { basic: 1, adv: 2, challenge: 3 };
+  let rebasedCount = 0;
+
+  for (const rawBlock of localSuffix) {
+    if (!rawBlock || rawBlock.module === 'genesis') continue;
+
+    let tier = rawBlock.tier;
+    let reward = rawBlock.reward ? { ...rawBlock.reward } : { amount: 0, unit: 'TIME' };
+    let payload = structuredClone(rawBlock.payload || {});
+
+    if (rawBlock.module === 'math') {
+      const dayId = payload.dayId;
+      const alreadyMined = getMinedMathPartsSet(mergedChain, dayId);
+      const origParts = Array.isArray(payload.parts) ? payload.parts : [];
+      const remainingParts = origParts.filter((p) => !alreadyMined.has(p));
+      if (remainingParts.length === 0) {
+        continue; // 이미 서버 체인에 동일 문제 채굴이 반영됨
+      }
+      if (remainingParts.length < origParts.length) {
+        const nextTopics = {};
+        const nextProofs = {};
+        let nextAmount = 0;
+        for (const p of remainingParts) {
+          if (payload.topics?.[p]) nextTopics[p] = payload.topics[p];
+          if (payload.proofs?.[p]) nextProofs[p] = payload.proofs[p];
+          nextAmount += partRewardMap[p] || 0;
+        }
+        payload = {
+          ...payload,
+          parts: [...remainingParts].sort(),
+          topics: nextTopics,
+          proofs: nextProofs
+        };
+        reward = { amount: nextAmount, unit: reward.unit || 'TIME' };
+        tier =
+          remainingParts.length === 1
+            ? remainingParts[0] === 'basic'
+              ? 'CORE'
+              : remainingParts[0] === 'adv'
+                ? 'BOOST'
+                : 'CHALLENGE'
+            : 'COMBO';
+      }
+    } else {
+      const sig = `${rawBlock.module}|${canonicalStringify(payload)}`;
+      if (existingActivitySigs.has(sig)) {
+        continue;
+      }
+      existingActivitySigs.add(sig);
+    }
+
+    const prevBlock = mergedChain[mergedChain.length - 1];
+    const rebasedBlock = await mineBlock({
+      prevBlock,
+      chainId: rawBlock.chainId,
+      module: rawBlock.module,
+      tier,
+      reward,
+      payload,
+      difficulty: rawBlock.difficulty || '00',
+      timestamp: rawBlock.timestamp
+    });
+    mergedChain.push(rebasedBlock);
+    rebasedCount += 1;
+  }
+
+  return { mergedChain, rebasedCount };
 }
 
