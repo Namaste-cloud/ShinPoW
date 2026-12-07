@@ -4,7 +4,7 @@
  * - 오프라인: 캐시된 앱 셸과 문제 데이터로 끊김 없이 동작
  */
 
-const CACHE_NAME = 'shinpow-shell-v12';
+const CACHE_NAME = 'shinpow-shell-v13';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,7 +26,10 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .catch(() => {})
   );
   self.skipWaiting();
 });

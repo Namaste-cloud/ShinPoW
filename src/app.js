@@ -1450,12 +1450,32 @@ async function performCloudSync({ silent = true, announceAnchor = false, allowRe
   return res;
 }
 
+let syncQueued = false;
+let syncQueuedOpts = {};
+let swRegistration = null;
+
 async function syncWithCloud(opts = {}) {
   if (!APP_CONFIG.cloud?.enabled) return { ok: false, skipped: true };
   if (syncInFlight) {
-    return syncInFlight;
+    // 진행 중이던 동기화가 끝난 뒤 최신 상태(방금 캔 블록/정답)로 한 번 더 반드시 실행
+    syncQueued = true;
+    syncQueuedOpts = {
+      silent: Boolean(syncQueuedOpts.silent ?? true) && Boolean(opts.silent ?? true),
+      announceAnchor: Boolean(syncQueuedOpts.announceAnchor) || Boolean(opts.announceAnchor)
+    };
+    await syncInFlight;
+    if (syncInFlight) return syncInFlight;
   }
-  syncInFlight = performCloudSync(opts).finally(() => {
+  syncInFlight = (async () => {
+    let lastRes = await performCloudSync(opts);
+    while (syncQueued) {
+      const nextOpts = syncQueuedOpts;
+      syncQueued = false;
+      syncQueuedOpts = {};
+      lastRes = await performCloudSync(nextOpts);
+    }
+    return lastRes;
+  })().finally(() => {
     syncInFlight = null;
   });
   return syncInFlight;
@@ -1505,17 +1525,46 @@ async function openAnchorModal() {
 // ---------------------------------------------------------------------------
 
 function bindEvents() {
+  let lastTabSyncAt = 0;
+  const syncOnTabSwitch = () => {
+    const now = Date.now();
+    if (now - lastTabSyncAt < 8000) return;
+    lastTabSyncAt = now;
+    if (APP_CONFIG.cloud?.enabled) {
+      syncWithCloud({ silent: true, announceAnchor: true });
+    }
+  };
+
   document.getElementById('tabJihoon').addEventListener('click', () => {
-    if (state.isMining) return;
+    if (state.isMining || state.isPreparingMine) return;
     state.activeStudent = 'jihoon';
     renderAll();
+    syncOnTabSwitch();
   });
 
   document.getElementById('tabLeehyun').addEventListener('click', () => {
-    if (state.isMining) return;
+    if (state.isMining || state.isPreparingMine) return;
     state.activeStudent = 'leehyun';
     renderAll();
+    syncOnTabSwitch();
   });
+
+  const btnQuickSync = document.getElementById('btnQuickSync');
+  if (btnQuickSync) {
+    btnQuickSync.addEventListener('click', async () => {
+      if (state.isMining || state.isPreparingMine) return;
+      btnQuickSync.disabled = true;
+      try {
+        if (swRegistration?.update) {
+          swRegistration.update().catch(() => {});
+        }
+        await syncFeed({ silent: false });
+        await syncWithCloud({ silent: false, announceAnchor: true });
+      } finally {
+        btnQuickSync.disabled = false;
+      }
+    });
+  }
 
   document.getElementById('modeTabMath').addEventListener('click', () => {
     if (state.isMining) return;
@@ -1899,13 +1948,16 @@ function bindEvents() {
     showToast('모든 체인이 제네시스 블록으로 초기화되었습니다.', 'info');
   });
 
-  // PWA 백그라운드 복귀 및 온라인 복구 시 자동 문제 피드 + 클라우드 동기화
+  // PWA 백그라운드 복귀, 온라인 복구, 주기적 폴링(30초) 시 자동 문제 피드 + 클라우드 동기화
   let lastResumeSyncAt = 0;
   const triggerResumeSync = async () => {
-    if (state.isMining) return;
+    if (state.isMining || state.isPreparingMine) return;
     const now = Date.now();
     if (now - lastResumeSyncAt < 8000) return;
     lastResumeSyncAt = now;
+    if (swRegistration?.update) {
+      swRegistration.update().catch(() => {});
+    }
     if (APP_CONFIG.feed.autoSyncOnLoad) {
       await syncFeed({ silent: true });
     }
@@ -1919,6 +1971,13 @@ function bindEvents() {
     }
   });
   globalThis.addEventListener('online', triggerResumeSync);
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && !state.isMining && !state.isPreparingMine) {
+      if (APP_CONFIG.cloud?.enabled) {
+        syncWithCloud({ silent: true, announceAnchor: true });
+      }
+    }
+  }, 30000);
 
   // PWA Install Prompt
   globalThis.addEventListener('beforeinstallprompt', (e) => {
@@ -1938,7 +1997,21 @@ function bindEvents() {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloadedForUpdate = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloadedForUpdate && !state.isMining && !state.isPreparingMine) {
+        reloadedForUpdate = true;
+        location.reload();
+      }
+    });
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        swRegistration = reg;
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
   }
 }
 
