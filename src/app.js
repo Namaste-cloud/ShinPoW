@@ -62,6 +62,7 @@ const state = {
   problems: structuredClone(DEFAULT_MATH_PROBLEMS),
   chains: { jihoon: [], leehyun: [] },
   isMining: false,
+  isPreparingMine: false,
   pendingRestoreBundle: null,
   deferredInstallPrompt: null,
   currentAnchorMerkle: '',
@@ -904,7 +905,7 @@ function renderMiningConsole() {
     tierLabel.className = 'text-xs font-bold text-emerald-700';
   } else if (pending.canMine) {
     const tierMeta = APP_CONFIG.tiers[pending.tier] || { label: '수학 미션' };
-    btnMine.disabled = state.isMining;
+    btnMine.disabled = state.isMining || state.isPreparingMine;
     if (pending.tier === 'MASTER') {
       btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/20';
       tierLabel.textContent = `전체 문제 해결! 올클리어 (+${pending.rewardAmount} ${unit})`;
@@ -926,7 +927,9 @@ function renderMiningConsole() {
       tierLabel.textContent = remainingParts.length ? `기본 정답! 남은 문제: ${remainingParts.join(', ')}` : '기본 문제 해결!';
       tierLabel.className = 'text-xs font-bold text-[#1B64DA]';
     }
-    btnMineText.textContent = `${tierMeta.label} 블록 채굴하기 (+${pending.rewardAmount} ${unit})`;
+    btnMineText.textContent = state.isPreparingMine
+      ? '최신 원장 확인 중...'
+      : `${tierMeta.label} 블록 채굴하기 (+${pending.rewardAmount} ${unit})`;
   } else if (mined.basicMined || mined.advMined || mined.challengeMined) {
     btnMine.disabled = true;
     btnMine.className = 'w-full py-3.5 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-[#F2F4F6] text-[#6B7684] cursor-not-allowed';
@@ -1170,16 +1173,61 @@ async function runPowMining({ sid, module, tier, rewardAmount, payload, onSucces
   }
 }
 
+async function pullCloudLedgerQuick({ timeoutMs = 2500 } = {}) {
+  if (!APP_CONFIG.cloud?.enabled) return;
+  try {
+    const res = await fetchCloudLedger(APP_CONFIG.cloud, { timeoutMs });
+    if (!res || !res.ok || res.empty) return;
+
+    let changed = false;
+    if (res.chains) {
+      for (const sid of studentIds) {
+        const serverChain = res.chains[sid];
+        if (Array.isArray(serverChain) && serverChain.length > 0) {
+          if (JSON.stringify(state.chains[sid]) !== JSON.stringify(serverChain)) {
+            const { mergedChain } = await mergeDivergedChains({
+              localChain: state.chains[sid],
+              serverChain
+            });
+            state.chains[sid] = mergedChain;
+            state.selectedBlockIndex[sid] = Math.max(0, mergedChain.length - 1);
+            changed = true;
+          }
+        }
+      }
+    }
+    if (res.solved) {
+      const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
+      if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
+        state.solved = mergedSolved;
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveState();
+      renderAll();
+    }
+  } catch {
+    // 오프라인/지연 시 로컬 체인으로 바로 채굴 계속 진행
+  }
+}
+
 async function handleMathMine() {
-  if (state.isMining) return;
+  if (state.isMining || state.isPreparingMine) return;
   const sid = state.activeStudent;
 
-  if (APP_CONFIG.cloud?.enabled) {
-    await syncWithCloud({ silent: true, announceAnchor: false });
+  state.isPreparingMine = true;
+  renderMiningConsole();
+
+  try {
+    await pullCloudLedgerQuick({ timeoutMs: 2500 });
+  } finally {
+    state.isPreparingMine = false;
   }
 
   const { day, pending } = getPendingMathForActiveDay(sid);
   if (!day || !pending.canMine) {
+    renderMiningConsole();
     showToast('이미 다른 기기에서 채굴이 완료되어 최신 원장으로 맞췄습니다!', 'info');
     return;
   }
@@ -1207,8 +1255,9 @@ async function handleMathMine() {
 
 async function handleActivityMine(e) {
   e.preventDefault();
-  if (state.isMining) return;
+  if (state.isMining || state.isPreparingMine) return;
   const sid = state.activeStudent;
+  const btnAct = document.getElementById('btnActMineNow');
 
   try {
     const tx = createActivityTx({
@@ -1222,11 +1271,13 @@ async function handleActivityMine(e) {
     });
 
     const spec = buildActivityBlockSpec(tx);
-    const btnAct = document.getElementById('btnActMineNow');
     btnAct.disabled = true;
+    state.isPreparingMine = true;
 
-    if (APP_CONFIG.cloud?.enabled) {
-      await syncWithCloud({ silent: true, announceAnchor: false });
+    try {
+      await pullCloudLedgerQuick({ timeoutMs: 2500 });
+    } finally {
+      state.isPreparingMine = false;
     }
 
     await runPowMining({
@@ -1242,10 +1293,11 @@ async function handleActivityMine(e) {
         document.getElementById('actLink').value = '';
       }
     });
-
-    btnAct.disabled = false;
   } catch (err) {
     showToast(err.message, 'error');
+  } finally {
+    state.isPreparingMine = false;
+    btnAct.disabled = false;
   }
 }
 

@@ -5,14 +5,22 @@
  * 새 블록 채굴 시 서버 Relayer를 통해 Base L2에 자동으로 온체인 기록합니다.
  */
 
-export async function fetchCloudLedger(cloudConfig) {
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(ms);
+  }
+  return undefined;
+}
+
+export async function fetchCloudLedger(cloudConfig, { timeoutMs = 4000 } = {}) {
   if (!cloudConfig?.enabled || !cloudConfig?.apiUrl) {
     return { ok: false, skipped: true };
   }
   try {
     const res = await fetch(`${cloudConfig.apiUrl.replace(/\/$/, '')}/api/ledger`, {
       method: 'GET',
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: timeoutSignal(timeoutMs)
     });
     if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
     return await res.json();
@@ -21,7 +29,7 @@ export async function fetchCloudLedger(cloudConfig) {
   }
 }
 
-export async function syncCloudLedger({ cloudConfig, chains, solved }) {
+export async function syncCloudLedger({ cloudConfig, chains, solved, timeoutMs = 25000 } = {}) {
   if (!cloudConfig?.enabled || !cloudConfig?.apiUrl) {
     return { ok: false, skipped: true };
   }
@@ -29,6 +37,7 @@ export async function syncCloudLedger({ cloudConfig, chains, solved }) {
     const res = await fetch(`${cloudConfig.apiUrl.replace(/\/$/, '')}/api/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: timeoutSignal(timeoutMs),
       body: JSON.stringify({ chains, solved })
     });
     const data = await res.json();
