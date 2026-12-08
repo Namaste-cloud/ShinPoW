@@ -22,11 +22,32 @@ if (!API_KEY) {
 
 const MODELS = (
   process.env.GEMINI_MODEL ||
-  'gemini-3.1-pro-preview,gemini-2.5-pro,gemini-3-flash-preview,gemini-2.5-flash'
+  'gemini-3.1-pro-preview,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3-flash-preview'
 )
   .split(',')
   .map((m) => m.trim())
   .filter(Boolean);
+
+async function discoverFallbackModels(triedSet) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(API_KEY)}`,
+      { signal: AbortSignal.timeout(15000) }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((name) => /^gemini-/i.test(name) && !/(embedding|tts|image|audio|vision|robotics|computer-use)/i.test(name))
+      .filter((name) => !triedSet.has(name))
+      .sort()
+      .reverse()
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
 
 function getKstDateInfo(overrideDate) {
   const days = ['일', '월', '화', '수', '목', '금', '토'];
@@ -193,14 +214,29 @@ ${topicHint ? `- 오늘의 특별 테마 힌트: ${topicHint}` : ''}
   let generated = null;
   let usedModel = '';
   let lastErr = null;
-  for (const model of MODELS) {
-    try {
-      generated = await callGemini(model, skillPrompt, userPrompt);
-      usedModel = model;
-      break;
-    } catch (err) {
-      lastErr = err;
-      console.warn(`! ${model} 실패, 다음 모델로 폴백 시도: ${err.message}`);
+  const tried = new Set();
+  const tryModels = async (list) => {
+    for (const model of list) {
+      if (tried.has(model)) continue;
+      tried.add(model);
+      try {
+        generated = await callGemini(model, skillPrompt, userPrompt);
+        usedModel = model;
+        return true;
+      } catch (err) {
+        lastErr = err;
+        console.warn(`! ${model} 실패, 다음 모델로 폴백 시도: ${err.message}`);
+      }
+    }
+    return false;
+  };
+
+  await tryModels(MODELS);
+  if (!generated) {
+    const discovered = await discoverFallbackModels(tried);
+    if (discovered.length > 0) {
+      console.warn(`! 동적 모델 탐색 폴백 시도: ${discovered.join(', ')}`);
+      await tryModels(discovered);
     }
   }
 
