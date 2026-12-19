@@ -455,17 +455,29 @@ export class LedgerDO extends DurableObject {
 
           const mergedSolved = mergeSolvedMaps(existing.solved, incomingSolved);
 
-          // 1단계: 새 블록/정답을 Base RPC 대기 전에 먼저 SQLite에 안전하게 커밋
-          let saved = this.saveRecord({
-            chains: mergedChains,
-            solved: mergedSolved,
-            prevVersion: existing.version
-          });
+          const dataChangedBeforeAnchor =
+            !existing.version ||
+            canonicalStringify(mergedChains) !== canonicalStringify(existing.chains || {}) ||
+            canonicalStringify(mergedSolved) !== canonicalStringify(existing.solved || {});
+
+          // 1단계: 실제 변화가 있을 때만 Base RPC 대기 전에 먼저 SQLite에 안전하게 커밋
+          let saved = dataChangedBeforeAnchor
+            ? this.saveRecord({
+                chains: mergedChains,
+                solved: mergedSolved,
+                prevVersion: existing.version
+              })
+            : {
+                chains: mergedChains,
+                solved: mergedSolved,
+                version: existing.version,
+                updatedAt: existing.updatedAt
+              };
 
           // 2단계: 직렬화된 락 안에서 미앵커링 블록을 Base Mainnet에 기록 후 txHash 커밋
-          const beforeOnchainSnapshot = JSON.stringify(mergedChains);
+          const beforeOnchainSnapshot = canonicalStringify(mergedChains);
           const { newlyAnchored, anchorErrors } = await anchorUnanchoredBlocks(mergedChains, this.env);
-          if (newlyAnchored.length > 0 || JSON.stringify(mergedChains) !== beforeOnchainSnapshot) {
+          if (newlyAnchored.length > 0 || canonicalStringify(mergedChains) !== beforeOnchainSnapshot) {
             saved = this.saveRecord({
               chains: mergedChains,
               solved: mergedSolved,

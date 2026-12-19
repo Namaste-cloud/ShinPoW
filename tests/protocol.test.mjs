@@ -29,6 +29,7 @@ import {
 import { DEFAULT_MATH_PROBLEMS } from '../src/modules/math/defaultProblems.js';
 import { validateAndParseLedgerBundle } from '../src/adapters/storageAdapter.js';
 import { mergeProblems } from '../src/adapters/feedAdapter.js';
+import { hasLocalUnsyncedWork, mergeSolvedMaps } from '../src/adapters/cloudAdapter.js';
 import {
   SELECTOR_ANCHOR_BLOCK,
   SELECTOR_ANCHOR_BATCH,
@@ -645,5 +646,78 @@ test('Multi-device chain divergence safely rebases unpushed blocks and preserves
     { txHash: '0x' + 'aa'.repeat(32), matchesOnchain: true }
   );
   assert.equal(kept.txHash, '0x' + 'aa'.repeat(32));
+});
+
+test('hasLocalUnsyncedWork avoids polling POST loops on onchainConflict & reordered solved keys', () => {
+  const conflictBlock = {
+    index: 1,
+    onchain: { txHash: null, alreadyOnchain: false, onchainConflict: true }
+  };
+  const alreadyBlock = {
+    index: 2,
+    onchain: { txHash: null, alreadyOnchain: true, matchesOnchain: true }
+  };
+  const unanchoredBlock = { index: 3, onchain: null };
+
+  const localChains = {
+    jihoon: [{ index: 0 }, conflictBlock, alreadyBlock],
+    leehyun: [{ index: 0 }]
+  };
+  const serverChains = structuredClone(localChains);
+
+  // Reordered day keys in localSolved vs serverSolved must NOT look unsynced
+  const localSolved = {
+    jihoon: { 'day-2': { basic: true, adv: false }, 'day-1': { basic: true, adv: true } },
+    leehyun: {}
+  };
+  const serverSolved = {
+    jihoon: { 'day-1': { adv: true, basic: true }, 'day-2': { adv: false, basic: true } },
+    leehyun: {}
+  };
+
+  assert.equal(
+    hasLocalUnsyncedWork({ localChains, serverChains, localSolved, serverSolved }),
+    false
+  );
+
+  // Local solved answer not yet on server triggers push
+  const localSolvedMore = mergeSolvedMaps(localSolved, {
+    jihoon: { 'day-3': { basic: true, adv: false } },
+    leehyun: {}
+  });
+  assert.equal(
+    hasLocalUnsyncedWork({ localChains, serverChains, localSolved: localSolvedMore, serverSolved }),
+    true
+  );
+
+  // Truly unanchored block only triggers push when allowAnchorRetry is true or local is ahead
+  const withNull = {
+    jihoon: [{ index: 0 }, conflictBlock, alreadyBlock, unanchoredBlock],
+    leehyun: [{ index: 0 }]
+  };
+  assert.equal(
+    hasLocalUnsyncedWork({ localChains: withNull, serverChains, localSolved, serverSolved }),
+    true
+  );
+  assert.equal(
+    hasLocalUnsyncedWork({
+      localChains: withNull,
+      serverChains: structuredClone(withNull),
+      localSolved,
+      serverSolved,
+      allowAnchorRetry: false
+    }),
+    false
+  );
+  assert.equal(
+    hasLocalUnsyncedWork({
+      localChains: withNull,
+      serverChains: structuredClone(withNull),
+      localSolved,
+      serverSolved,
+      allowAnchorRetry: true
+    }),
+    true
+  );
 });
 

@@ -7,7 +7,7 @@
  */
 
 import { APP_CONFIG } from '../config.js';
-import { computeMerkleRoot } from './core/crypto.js';
+import { canonicalStringify, computeMerkleRoot } from './core/crypto.js';
 import {
   createGenesisBlock,
   mineBlock,
@@ -39,7 +39,13 @@ import {
   validateAndParseLedgerBundle
 } from './adapters/storageAdapter.js';
 import { fetchProblemFeed, mergeProblems } from './adapters/feedAdapter.js';
-import { fetchCloudLedger, syncCloudLedger, resetCloudLedger } from './adapters/cloudAdapter.js';
+import {
+  fetchCloudLedger,
+  syncCloudLedger,
+  resetCloudLedger,
+  mergeSolvedMaps,
+  hasLocalUnsyncedWork
+} from './adapters/cloudAdapter.js';
 import { anchorBatchOnchain, getExplorerTxUrl } from './adapters/onchainAdapter.js';
 import {
   anchorBatchOpenTimestamps,
@@ -1174,23 +1180,8 @@ async function runPowMining({ sid, module, tier, rewardAmount, payload, onSucces
 }
 
 let pullInFlight = null;
-
-function hasLocalUnsyncedWork(localChains, serverChains, localSolved, serverSolved) {
-  for (const sid of studentIds) {
-    const lc = localChains?.[sid] || [];
-    const sc = serverChains?.[sid] || [];
-    if (lc.length > sc.length) return true;
-    for (let i = 1; i < lc.length; i++) {
-      if (!isBlockAnchored(lc[i])) return true;
-    }
-  }
-  const mergedWithServer = mergeLocalAndServerSolved(localSolved, serverSolved);
-  const normalizedServer = mergeLocalAndServerSolved({}, serverSolved);
-  if (JSON.stringify(mergedWithServer) !== JSON.stringify(normalizedServer)) {
-    return true;
-  }
-  return false;
-}
+let lastUnanchoredRetryAt = 0;
+const UNANCHORED_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
 
 async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announceAnchor = false } = {}) {
   if (!APP_CONFIG.cloud?.enabled) return { ok: false, skipped: true };
@@ -1205,7 +1196,14 @@ async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announ
       if (res.empty) {
         if (
           pushIfUnsynced &&
-          hasLocalUnsyncedWork(state.chains, {}, state.solved, {})
+          hasLocalUnsyncedWork({
+            localChains: state.chains,
+            serverChains: {},
+            localSolved: state.solved,
+            serverSolved: {},
+            studentIds,
+            allowAnchorRetry: true
+          })
         ) {
           return syncWithCloud({ silent: true, announceAnchor });
         }
@@ -1219,7 +1217,7 @@ async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announ
         for (const sid of studentIds) {
           const serverChain = res.chains[sid];
           if (Array.isArray(serverChain) && serverChain.length > 0) {
-            if (JSON.stringify(state.chains[sid]) !== JSON.stringify(serverChain)) {
+            if (canonicalStringify(state.chains[sid]) !== canonicalStringify(serverChain)) {
               const { mergedChain, rebasedCount } = await mergeDivergedChains({
                 localChain: state.chains[sid],
                 serverChain
@@ -1235,7 +1233,7 @@ async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announ
 
       if (res.solved) {
         const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
-        if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
+        if (canonicalStringify(state.solved) !== canonicalStringify(mergedSolved)) {
           state.solved = mergedSolved;
           changed = true;
         }
@@ -1246,10 +1244,24 @@ async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announ
         renderAll();
       }
 
-      if (
+      const now = Date.now();
+      const allowAnchorRetry = now - lastUnanchoredRetryAt >= UNANCHORED_RETRY_COOLDOWN_MS;
+      const shouldPush =
         pushIfUnsynced &&
-        (totalRebased > 0 || hasLocalUnsyncedWork(state.chains, res.chains, state.solved, res.solved))
-      ) {
+        (totalRebased > 0 ||
+          hasLocalUnsyncedWork({
+            localChains: state.chains,
+            serverChains: res.chains,
+            localSolved: state.solved,
+            serverSolved: res.solved,
+            studentIds,
+            allowAnchorRetry
+          }));
+
+      if (shouldPush) {
+        if (allowAnchorRetry) {
+          lastUnanchoredRetryAt = now;
+        }
         return syncWithCloud({ silent: true, announceAnchor });
       }
       return res;
@@ -1405,23 +1417,7 @@ async function syncFeed({ silent = false } = {}) {
 let syncInFlight = null;
 
 function mergeLocalAndServerSolved(localSolved = {}, serverSolved = {}) {
-  const out = { jihoon: {}, leehyun: {} };
-  for (const sid of studentIds) {
-    const keys = new Set([...Object.keys(localSolved[sid] || {}), ...Object.keys(serverSolved[sid] || {})]);
-    for (const dayId of keys) {
-      const la = localSolved[sid]?.[dayId] || {};
-      const sb = serverSolved[sid]?.[dayId] || {};
-      const mergedInputs = { ...(la.inputs || {}), ...(sb.inputs || {}) };
-      const entry = {
-        basic: Boolean(la.basic || sb.basic),
-        adv: Boolean(la.adv || sb.adv)
-      };
-      if (la.challenge || sb.challenge) entry.challenge = true;
-      if (Object.keys(mergedInputs).length > 0) entry.inputs = mergedInputs;
-      out[sid][dayId] = entry;
-    }
-  }
-  return out;
+  return mergeSolvedMaps(localSolved, serverSolved, studentIds);
 }
 
 async function performCloudSync({ silent = true, announceAnchor = false, allowRebasePush = true } = {}) {
@@ -1445,8 +1441,8 @@ async function performCloudSync({ silent = true, announceAnchor = false, allowRe
     for (const sid of studentIds) {
       const serverChain = res.chains[sid];
       if (Array.isArray(serverChain) && serverChain.length > 0) {
-        const localStr = JSON.stringify(state.chains[sid]);
-        const serverStr = JSON.stringify(serverChain);
+        const localStr = canonicalStringify(state.chains[sid]);
+        const serverStr = canonicalStringify(serverChain);
         if (localStr !== serverStr) {
           const { mergedChain, rebasedCount } = await mergeDivergedChains({
             localChain: state.chains[sid],
@@ -1463,7 +1459,7 @@ async function performCloudSync({ silent = true, announceAnchor = false, allowRe
 
   if (res.solved) {
     const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
-    if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
+    if (canonicalStringify(state.solved) !== canonicalStringify(mergedSolved)) {
       state.solved = mergedSolved;
       changed = true;
     }

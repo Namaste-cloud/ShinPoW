@@ -101,7 +101,7 @@ export const APP_CONFIG = {
   },
 
   /**
-   * [C] 영구 온체인 앵커링 설정 (Base Sepolia 배포 완료)
+   * [C] 영구 온체인 앵커링 설정 (Base Mainnet 배포 완료)
    */
   onchain: {
     provider: 'base', // 'base' | 'opentimestamps'
@@ -127,7 +127,7 @@ export const APP_CONFIG = {
         chainIdHex: '0x2105',
         chainIdDecimal: 8453,
         name: 'Base Mainnet',
-        rpcUrl: 'https://mainnet.base.org',
+        rpcUrl: 'https://base-rpc.publicnode.com',
         explorerUrl: 'https://basescan.org'
       }
     }
