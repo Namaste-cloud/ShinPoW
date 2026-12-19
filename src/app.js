@@ -1173,43 +1173,98 @@ async function runPowMining({ sid, module, tier, rewardAmount, payload, onSucces
   }
 }
 
-async function pullCloudLedgerQuick({ timeoutMs = 2500 } = {}) {
-  if (!APP_CONFIG.cloud?.enabled) return;
-  try {
-    const res = await fetchCloudLedger(APP_CONFIG.cloud, { timeoutMs });
-    if (!res || !res.ok || res.empty) return;
+let pullInFlight = null;
 
-    let changed = false;
-    if (res.chains) {
-      for (const sid of studentIds) {
-        const serverChain = res.chains[sid];
-        if (Array.isArray(serverChain) && serverChain.length > 0) {
-          if (JSON.stringify(state.chains[sid]) !== JSON.stringify(serverChain)) {
-            const { mergedChain } = await mergeDivergedChains({
-              localChain: state.chains[sid],
-              serverChain
-            });
-            state.chains[sid] = mergedChain;
-            state.selectedBlockIndex[sid] = Math.max(0, mergedChain.length - 1);
-            changed = true;
+function hasLocalUnsyncedWork(localChains, serverChains, localSolved, serverSolved) {
+  for (const sid of studentIds) {
+    const lc = localChains?.[sid] || [];
+    const sc = serverChains?.[sid] || [];
+    if (lc.length > sc.length) return true;
+    for (let i = 1; i < lc.length; i++) {
+      if (!isBlockAnchored(lc[i])) return true;
+    }
+  }
+  const mergedWithServer = mergeLocalAndServerSolved(localSolved, serverSolved);
+  const normalizedServer = mergeLocalAndServerSolved({}, serverSolved);
+  if (JSON.stringify(mergedWithServer) !== JSON.stringify(normalizedServer)) {
+    return true;
+  }
+  return false;
+}
+
+async function pullCloudLedger({ timeoutMs = 4000, pushIfUnsynced = true, announceAnchor = false } = {}) {
+  if (!APP_CONFIG.cloud?.enabled) return { ok: false, skipped: true };
+  if (syncInFlight) return syncInFlight;
+  if (pullInFlight) return pullInFlight;
+
+  pullInFlight = (async () => {
+    try {
+      const res = await fetchCloudLedger(APP_CONFIG.cloud, { timeoutMs });
+      if (!res || !res.ok) return res || { ok: false };
+
+      if (res.empty) {
+        if (
+          pushIfUnsynced &&
+          hasLocalUnsyncedWork(state.chains, {}, state.solved, {})
+        ) {
+          return syncWithCloud({ silent: true, announceAnchor });
+        }
+        return res;
+      }
+
+      let changed = false;
+      let totalRebased = 0;
+
+      if (res.chains) {
+        for (const sid of studentIds) {
+          const serverChain = res.chains[sid];
+          if (Array.isArray(serverChain) && serverChain.length > 0) {
+            if (JSON.stringify(state.chains[sid]) !== JSON.stringify(serverChain)) {
+              const { mergedChain, rebasedCount } = await mergeDivergedChains({
+                localChain: state.chains[sid],
+                serverChain
+              });
+              state.chains[sid] = mergedChain;
+              state.selectedBlockIndex[sid] = Math.max(0, mergedChain.length - 1);
+              changed = true;
+              totalRebased += rebasedCount;
+            }
           }
         }
       }
-    }
-    if (res.solved) {
-      const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
-      if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
-        state.solved = mergedSolved;
-        changed = true;
+
+      if (res.solved) {
+        const mergedSolved = mergeLocalAndServerSolved(state.solved, res.solved);
+        if (JSON.stringify(state.solved) !== JSON.stringify(mergedSolved)) {
+          state.solved = mergedSolved;
+          changed = true;
+        }
       }
+
+      if (changed) {
+        saveState();
+        renderAll();
+      }
+
+      if (
+        pushIfUnsynced &&
+        (totalRebased > 0 || hasLocalUnsyncedWork(state.chains, res.chains, state.solved, res.solved))
+      ) {
+        return syncWithCloud({ silent: true, announceAnchor });
+      }
+      return res;
+    } catch {
+      return { ok: false };
     }
-    if (changed) {
-      saveState();
-      renderAll();
-    }
-  } catch {
-    // 오프라인/지연 시 로컬 체인으로 바로 채굴 계속 진행
-  }
+  })().finally(() => {
+    pullInFlight = null;
+  });
+
+  return pullInFlight;
+}
+
+async function pullCloudLedgerQuick({ timeoutMs = 2500 } = {}) {
+  return pullCloudLedger({ timeoutMs, pushIfUnsynced: false, announceAnchor: false });
 }
 
 async function handleMathMine() {
@@ -1531,7 +1586,7 @@ function bindEvents() {
     if (now - lastTabSyncAt < 8000) return;
     lastTabSyncAt = now;
     if (APP_CONFIG.cloud?.enabled) {
-      syncWithCloud({ silent: true, announceAnchor: true });
+      pullCloudLedger({ timeoutMs: 4000, pushIfUnsynced: true, announceAnchor: true });
     }
   };
 
@@ -1948,7 +2003,7 @@ function bindEvents() {
     showToast('모든 체인이 제네시스 블록으로 초기화되었습니다.', 'info');
   });
 
-  // PWA 백그라운드 복귀, 온라인 복구, 주기적 폴링(30초) 시 자동 문제 피드 + 클라우드 동기화
+  // PWA 백그라운드 복귀, 온라인 복구, 주기적 폴링(30초) 시 읽기 전용 GET 조회(미동기화 로컬 변경이 있을 때만 POST)
   let lastResumeSyncAt = 0;
   const triggerResumeSync = async () => {
     if (state.isMining || state.isPreparingMine) return;
@@ -1962,7 +2017,7 @@ function bindEvents() {
       await syncFeed({ silent: true });
     }
     if (APP_CONFIG.cloud?.enabled) {
-      await syncWithCloud({ silent: true, announceAnchor: true });
+      await pullCloudLedger({ timeoutMs: 4000, pushIfUnsynced: true, announceAnchor: true });
     }
   };
   document.addEventListener('visibilitychange', () => {
@@ -1974,7 +2029,7 @@ function bindEvents() {
   setInterval(() => {
     if (document.visibilityState === 'visible' && !state.isMining && !state.isPreparingMine) {
       if (APP_CONFIG.cloud?.enabled) {
-        syncWithCloud({ silent: true, announceAnchor: true });
+        pullCloudLedger({ timeoutMs: 4000, pushIfUnsynced: true, announceAnchor: true });
       }
     }
   }, 30000);
@@ -2024,7 +2079,7 @@ async function bootstrap() {
     await syncFeed({ silent: true });
   }
   if (APP_CONFIG.cloud?.enabled && APP_CONFIG.cloud?.autoSyncOnLoad) {
-    await syncWithCloud({ silent: true, announceAnchor: true });
+    await pullCloudLedger({ timeoutMs: 5000, pushIfUnsynced: true, announceAnchor: true });
   }
 }
 
